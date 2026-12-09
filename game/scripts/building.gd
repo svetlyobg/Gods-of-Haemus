@@ -12,6 +12,7 @@ const Data := preload("res://scripts/game_data.gd")
 const TEAM_COLORS := [Color(0.25, 0.55, 1.0), Color(0.95, 0.25, 0.2)]
 const MAX_QUEUE := 10
 const ARCHER_MODEL := "res://assets/units/archer.glb"
+const ARCHER_RELEASE := 0.5   # секундата в Attack на стрелеца, когато пуска стрелата (кадър 12 от 24)
 const MODELS := {
 	"town": "res://assets/buildings/settlement.glb",
 	"storehouse": "res://assets/buildings/storehouse.glb",
@@ -317,6 +318,14 @@ func _build_archer(pos: Vector3) -> void:
 		model.rotation.y = PI
 		archer.add_child(model)
 		Data.paint_team(model, TEAM_COLORS[team])
+		var players := model.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty() and (players[0] as AnimationPlayer).has_animation("Attack"):
+			var ap: AnimationPlayer = players[0]
+			if ap.has_animation("Idle"):
+				ap.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
+				ap.play("Idle")
+			ap.animation_finished.connect(func(_n): ap.play("Idle", 0.2))
+			archer.set_meta("anim", ap)
 		return
 	var body := MeshInstance3D.new()
 	var cm := CapsuleMesh.new()
@@ -506,10 +515,21 @@ func _tower_attack(delta: float) -> void:
 		_next_archer += 1
 		var dir: Vector3 = best.global_position - archer.global_position
 		archer.rotation.y = atan2(-dir.x, -dir.z) - rotation.y
+		origin = archer.global_position + Vector3(0, 1.2, 0)
+		if archer.has_meta("anim"):
+			# Опъва лъка и пуска стрелата на кадър 12.
+			var ap: AnimationPlayer = archer.get_meta("anim")
+			ap.play("Attack", 0.1)
+			ap.seek(0.0, true)
+			var tw := create_tween()
+			tw.tween_interval(ARCHER_RELEASE)
+			tw.tween_callback(func():
+				if not dead and is_instance_valid(best) and not best.dead:
+					shot.emit(self, best, archer.global_position + Vector3(0, 1.2, 0)))
+			return
 		var tw := create_tween()
 		tw.tween_property(archer, "rotation:x", 0.15, 0.08)
 		tw.tween_property(archer, "rotation:x", 0.0, 0.25)
-		origin = archer.global_position + Vector3(0, 1.2, 0)
 	shot.emit(self, best, origin)
 
 

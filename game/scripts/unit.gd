@@ -73,13 +73,17 @@ var _carry_mesh: MeshInstance3D
 var _carry_mats := {}
 var _loads := {}           # вид ресурс -> товар от модела
 var _tool: Node3D
-var _anim: AnimationPlayer   # анимациите от модела (Idle, Walk, Work, Carry, Death), ако ги има
+var _anim: AnimationPlayer   # анимациите от модела (Idle, Walk, Work/Attack/Heal, Carry, Death), ако ги има
 var _anim_name := ""
 var _anim_swing := 0.0       # предишната стойност на _swing: нов удар = скок нагоре
 
-const ANIM_LOOPS := ["Idle", "Walk", "Work", "Carry"]
+const ANIM_LOOPS := ["Idle", "Walk", "Work", "Carry", "Heal"]
 const WORK_HIT := 0.4167     # секундата в Work, когато брадвата удря (кадър 10 от 20)
+const ATTACK_HIT := 0.4167   # секундата в Attack на пелтаста и конника (кадър 10): пускане / удар
 const WALK_STRIDE := 2.8     # м/s, при които Walk върви с нормална скорост
+const HORSE_STRIDE := 5.5    # същото за галопа на конника
+var _engaged := false        # този кадър е в обсег на целта (бие или лекува)
+var _act_left := 0.0         # колко още трае започнатият Attack
 var _swing := 0.0
 var _working := false
 
@@ -317,6 +321,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_moving = false
 	_working = false
+	_engaged = false
 	_prev_pos = global_position
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if target != null and (not is_instance_valid(target) or target.dead):
@@ -346,7 +351,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_walk = 0.0
 	var bob := absf(sin(_walk)) * 0.07 if _anim == null else 0.0   # анимацията си има стъпка
-	var hop := sin(_lunge * PI)
+	var hop := sin(_lunge * PI) if _anim == null else 0.0   # с анимация нападът е в Attack
 	_pivot.position = Vector3(0, bob + hop * 0.05, -hop * 0.25)
 	_lunge = maxf(_lunge - delta * 3.0, 0.0)
 
@@ -358,7 +363,7 @@ func _physics_process(delta: float) -> void:
 		_tool.rotation.x = lerp_angle(_tool.rotation.x, angle, minf(1.0, delta * 18.0))
 		_swing = maxf(_swing - delta * 2.2, 0.0)
 	elif _anim:
-		_update_anim()
+		_update_anim(delta)
 		_swing = maxf(_swing - delta * 2.2, 0.0)
 
 	_update_carry()
@@ -370,13 +375,36 @@ func _play_anim(n: String, blend := 0.15) -> void:
 		_anim.play(n, blend)
 
 
-func _update_anim() -> void:
+func _update_anim(delta: float) -> void:
 	var struck := _swing > _anim_swing   # току-що е ударил (сече, копае, строи или бие)
 	_anim_swing = _swing
+	_act_left = maxf(_act_left - delta * _anim.speed_scale, 0.0)
 	if _moving:
+		_act_left = 0.0
 		_play_anim("Carry" if carry_amount > 0 else "Walk")
-		_anim.speed_scale = speed / WALK_STRIDE
-	elif _working or _swing > 0.0:
+		_anim.speed_scale = speed / (HORSE_STRIDE if kind == "horseman" else WALK_STRIDE)
+	elif not is_worker and _anim.has_animation("Attack") and (_engaged or _act_left > 0.0):
+		# Боец: Attack тръгва от началото толкова преди удара, че кадър 10 да съвпадне с него.
+		if _act_left <= 0.0 and _engaged and _cooldown <= ATTACK_HIT:
+			_anim.speed_scale = 1.0
+			_anim_name = "Attack"
+			_anim.play("Attack", 0.1)
+			_anim.seek(ATTACK_HIT - _cooldown, true)
+			_act_left = _anim.current_animation_length - (ATTACK_HIT - _cooldown)
+		elif struck and (_anim_name != "Attack" or _act_left <= 0.0 				or _anim.current_animation_position < ATTACK_HIT - 0.05):
+			# Ударът дойде без замах (напр. първият, веднага щом врагът влезе в обсег): прескача замаха.
+			_anim.speed_scale = 1.0
+			_anim_name = "Attack"
+			_anim.play("Attack", 0.05)
+			_anim.seek(ATTACK_HIT, true)
+			_act_left = _anim.current_animation_length - ATTACK_HIT
+		elif _act_left <= 0.0:
+			_play_anim("Idle", 0.2)
+			_anim.speed_scale = 1.0
+	elif is_healer() and _engaged:
+		_play_anim("Heal", 0.2)
+		_anim.speed_scale = 1.0
+	elif is_worker and (_working or _swing > 0.0):
 		_play_anim("Work", 0.1)
 		if struck:
 			# Един замах за всеки удар: ударът в анимацията съвпада с вземането на ресурса.
@@ -435,6 +463,7 @@ func _fighter_logic(delta: float) -> void:
 	var reach: float = attack_range + radius + target.radius
 	if d <= reach:
 		_face(target.global_position, delta)
+		_engaged = true
 		if _cooldown <= 0.0:
 			_strike()
 	elif hold and not forced_target:
@@ -454,6 +483,7 @@ func _healer_logic(delta: float) -> void:
 	if w != null:
 		if _flat_dist(w) <= attack_range:
 			_face(w.global_position, delta)
+			_engaged = true
 			if _cooldown <= 0.0:
 				w.heal(heal_amount)
 				_cooldown = attack_cooldown
@@ -548,12 +578,12 @@ func _return_cargo(delta: float) -> void:
 func _strike() -> void:
 	_cooldown = attack_cooldown
 	_lunge = 1.0
+	if _anim:
+		_swing = 1.0   # анимацията разбира, че е имало удар
 	if is_ranged:
 		attacked.emit(self, target)
 	else:
 		target.take_damage(Data.damage_to(target, attack_damage, false), self)
-		if _anim:
-			_swing = 1.0   # работник в бой: замахва с брадвата
 		if is_worker:
 			_sound("chop")
 
