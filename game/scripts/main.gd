@@ -1111,6 +1111,21 @@ func _issue_order(screen_pos: Vector2) -> void:
 	_formation_move(selection, point)
 
 
+func order_to_point(point: Vector3) -> void:
+	# Десен клик по миникартата: избраните отиват там (сграда – сборен пункт).
+	if game_over or placing_kind != "":
+		return
+	point.x = clampf(point.x, -47.0, 47.0)
+	point.z = clampf(point.z, -47.0, 47.0)
+	if selected_building != null:
+		if selected_building.team == PLAYER:
+			selected_building.rally_point = point
+			_marker(point, Color(0.55, 1.0, 0.55))
+		return
+	if not selection.is_empty():
+		_formation_move(selection, point)
+
+
 func _formation_move(units: Array, point: Vector3) -> void:
 	if units.is_empty():
 		return

@@ -3,6 +3,7 @@ extends Control
 ## Долу в средата има панел с бутони за строене и обучение.
 
 const Data := preload("res://scripts/game_data.gd")
+const MinimapScript := preload("res://scripts/minimap.gd")
 
 var main = null
 var drag_rect := Rect2()
@@ -10,6 +11,7 @@ var drag_rect := Rect2()
 var _panel: PanelContainer
 var _box: HBoxContainer
 var _buttons: Array = []   # [Button, def]
+var minimap: MinimapScript
 
 
 func _ready() -> void:
@@ -21,6 +23,8 @@ func _ready() -> void:
 	_box = HBoxContainer.new()
 	_box.add_theme_constant_override("separation", 6)
 	_panel.add_child(_box)
+	minimap = MinimapScript.new()
+	add_child(minimap)
 
 
 func set_commands(defs: Array) -> void:
@@ -59,6 +63,8 @@ func _process(_delta: float) -> void:
 				b.disabled = not ok
 		var vs := get_viewport_rect().size
 		_panel.position = Vector2((vs.x - _panel.size.x) / 2.0, vs.y - _panel.size.y - 30.0)
+		minimap.main = main
+		minimap.position = Vector2(vs.x - minimap.size.x - 16.0, vs.y - minimap.size.y - 32.0)
 	queue_redraw()
 
 
