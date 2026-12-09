@@ -2,7 +2,8 @@ extends Control
 ## Миникарта: цялата карта отгоре (север = -Z е горе).
 ## Гора и жили се прерисуват в картинка на всяка секунда, а сградите,
 ## единиците и рамката на камерата – на всеки кадър.
-## Ляв клик / влачене мести камерата, десен клик праща избраните натам.
+## Ляв клик / влачене мести камерата, десен клик праща избраните натам,
+## колелцето приближава камерата.
 
 const HALF := 48.0                 # картата е от -48 до 48 м
 const SIZE := 200.0                # размер на екрана, px
@@ -118,6 +119,9 @@ func _gui_input(event: InputEvent) -> void:
 				main.camera.center_on(to_world(event.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			main.order_to_point(to_world(event.position))
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			# Колелцето над картата приближава камерата, както навсякъде другаде.
+			main.camera.zoom(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 		accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		main.camera.center_on(to_world(event.position))

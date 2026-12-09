@@ -59,9 +59,17 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			dist = maxf(dist * 0.9, 12.0)
+			zoom(-1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			dist = minf(dist * 1.1, 60.0)
+			zoom(1)
+
+
+func zoom(dir: int) -> void:
+	# dir < 0 – по-близо, dir > 0 – по-далеч (колелцето, и над миникартата).
+	if dir < 0:
+		dist = maxf(dist * 0.9, 12.0)
+	else:
+		dist = minf(dist * 1.1, 60.0)
 
 
 func center_on(pos: Vector3) -> void:
