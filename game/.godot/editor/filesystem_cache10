@@ -1,7 +1,7 @@
 78098b89c88a74ebe8c20117b8754620
 ::res://::1796846939
 README.md::TextFile::-1::1796846939::0::1::::<><><>0<>0<><>::
-::res://assets/::1796843969
+::res://assets/::1796850988
 ::res://assets/buildings/::1796845123
 barracks.glb::PackedScene::8109492576625015189::1796844340::1796845122::1::::<><><>0<>0<>75940d1b08a6a70ec3e78d7f723ae24e<>res://.godot/imported/barracks.glb-cf2cf52c5e7286746f5e7912d67fc917.scn::
 gate.glb::PackedScene::2578405160808102988::1796844277::1796845122::1::::<><><>0<>0<>932b6e5dc85953a58ae7b0066f52c9f0<>res://.godot/imported/gate.glb-882370a8b3ae3ad28a223a8bae6b8b50.scn::
@@ -11,7 +11,16 @@ settlement.glb::PackedScene::207001097879932612::1796844321::1796845122::1::::<>
 shrine.glb::PackedScene::7678254576443497866::1796844323::1796845122::1::::<><><>0<>0<>4e2a0d3b6e19228749e6cf391731434a<>res://.godot/imported/shrine.glb-391dcecf12f7d8e6d8eab19d4e120339.scn::
 storehouse.glb::PackedScene::2154588254625186245::1796844322::1796845122::1::::<><><>0<>0<>566a6e581ccf3bb8e239fef616268dc4<>res://.godot/imported/storehouse.glb-c3cf5a05386485f0fd4e2617d9ecf904.scn::
 tower.glb::PackedScene::4167598626515841938::1796844275::1796845123::1::::<><><>0<>0<>6560bb733977f4e5697ef6d0a4afe38d<>res://.godot/imported/tower.glb-ff75009ac8d0f4d5107ac63ae596483a.scn::
-::res://assets/units/::1796850251
+::res://assets/nature/::1796850995
+gold_mine.glb::PackedScene::5620827162576188415::1796850993::1796851229::1::::<><><>0<>0<>6d86388ba81be04819edf9371d920263<>res://.godot/imported/gold_mine.glb-7a0b8070093967222b07dcc52d79ce28.scn::
+rock_1.glb::PackedScene::7494037120491927753::1796850994::1796851229::1::::<><><>0<>0<>3e5a71804d938710a83fc1581e158867<>res://.godot/imported/rock_1.glb-c441136ee4e2692a985dfad95c2046d2.scn::
+rock_2.glb::PackedScene::3142182582904184863::1796850994::1796851229::1::::<><><>0<>0<>7655340b21cb4d81b5d10f68907777f5<>res://.godot/imported/rock_2.glb-bebfa9f9610232cbea3cb07b850becad.scn::
+rock_3.glb::PackedScene::880180943713766097::1796851023::1796851229::1::::<><><>0<>0<>d0a061d0ea8b5a887be227fb46e71ab2<>res://.godot/imported/rock_3.glb-c61798bc4f4ac1da0421596e788a979b.scn::
+tree_beech.glb::PackedScene::8061767353051714702::1796850991::1796851230::1::::<><><>0<>0<>b864f8efd76b5c41fd4135e08ea596a6<>res://.godot/imported/tree_beech.glb-1e37f72cdc2efa83c9fd64767b594363.scn::
+tree_pine.glb::PackedScene::5876894757324809242::1796851022::1796851230::1::::<><><>0<>0<>9d50c7fa8aad2d88cda8d82303e3ecc9<>res://.godot/imported/tree_pine.glb-dbd246c38b6bd85d8ea780e1244d93cb.scn::
+tree_spruce.glb::PackedScene::4885707618571638531::1796850990::1796851230::1::::<><><>0<>0<>9bcba61d0221bf9019122441e620e057<>res://.godot/imported/tree_spruce.glb-2b67a64e9ba29fd110bf9053836d5188.scn::
+tree_stump.glb::PackedScene::7947399601140755329::1796850992::1796851230::1::::<><><>0<>0<>4ccff548f1a0fe7379ed7224b2140e4d<>res://.godot/imported/tree_stump.glb-03e54468841fc1468d8be44b065c2268.scn::
+::res://assets/units/::1796850761
 horseman.glb::PackedScene::3375493771983115711::1796830218::1796830946::1::::<><><>0<>0<>25bad4041070fb8a2ce1cfc7d91d2909<>res://.godot/imported/horseman.glb-964a773948d530dbed1cb84eee25ed15.scn::
 peltast.glb::PackedScene::5174641055219113599::1796830218::1796830946::1::::<><><>0<>0<>718d8cb9b471a82b97b82e8c31f63b72<>res://.godot/imported/peltast.glb-c658cd70d141b01feda42abf50118c3b.scn::
 singer.glb::PackedScene::8173786736619488873::1796830218::1796830946::1::::<><><>0<>0<>940ffe458878dca467aaa087fdf92cfa<>res://.godot/imported/singer.glb-60b720023b47485f6f7f9e44fdb34b3c.scn::
@@ -28,6 +37,6 @@ projectile.gd::GDScript::8829337517594176605::1796850751::0::1::::<>Node3D<><>0<
 resource_node.gd::GDScript::8027505895201327418::1796834447::0::1::::<>Node3D<><>0<>0<><>::
 rts_camera.gd::GDScript::208602913473477447::1796832522::0::1::::<>Camera3D<><>0<>0<><>::
 unit.gd::GDScript::2992906080120675729::1796850751::0::1::::<>Node3D<><>0<>0<><>::
-::res://tools/::1796850677
+::res://tools/::1796850803
 inspect_glb.gd::GDScript::8653908978813700666::1796846827::0::1::::<>SceneTree<><>0<>0<><>::
 screenshot.gd::GDScript::400901774293429493::1796846921::0::1::::<>SceneTree<><>0<>0<><>::

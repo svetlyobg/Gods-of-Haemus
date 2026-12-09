@@ -182,11 +182,34 @@ func _tree_ok(p: Vector3) -> bool:
 	return true
 
 
+const TREE_MODELS := ["tree_spruce", "tree_pine", "tree_beech"]
+const ROCK_MODELS := ["rock_1", "rock_2", "rock_3"]
+var _nature_cache := {}
+
+
+func _nature(file: String) -> PackedScene:
+	# Модел на природата от Blender; null, ако .glb липсва (тогава се рисува с код).
+	if not _nature_cache.has(file):
+		var path := "res://assets/nature/%s.glb" % file
+		_nature_cache[file] = load(path) if ResourceLoader.exists(path) else null
+	return _nature_cache[file]
+
+
 func _add_tree(p: Vector3, s: float) -> void:
 	var node = ResourceScript.new()
 	node.setup("wood", 80, 0.6, 4.5 * s)
 	node.position = p
 	add_child(node)
+	var h := absi(int(p.x * 31.0 + p.z * 17.0))
+	var tree := _nature(TREE_MODELS[h % TREE_MODELS.size()])
+	if tree != null:
+		var inst := tree.instantiate()
+		inst.scale = Vector3.ONE * s
+		inst.rotation.y = float(h % 360) * PI / 180.0
+		node.add_child(inst)
+		node.model_node = inst
+		node.stump_scene = _nature("tree_stump")
+		return
 	var trunk := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.15
@@ -217,6 +240,13 @@ func _add_mine(p: Vector3) -> void:
 	node.position = p
 	add_child(node)
 	node.add_to_group("obstacles")
+	var mine := _nature("gold_mine")
+	if mine != null:
+		var inst := mine.instantiate()
+		inst.rotation.y = float(absi(int(p.x * 13.0 + p.z * 7.0)) % 360) * PI / 180.0
+		node.add_child(inst)
+		node.use_nuggets(inst)
+		return
 	var rock := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
@@ -243,6 +273,14 @@ func _add_mine(p: Vector3) -> void:
 
 
 func _add_rock(p: Vector3, s: float, yaw: float) -> void:
+	var model := _nature(ROCK_MODELS[absi(int(p.x * 7.0 + p.z * 3.0)) % ROCK_MODELS.size()])
+	if model != null:
+		var inst: Node3D = model.instantiate()
+		inst.position = p
+		inst.scale = Vector3.ONE * s * 1.2
+		inst.rotation.y = yaw
+		add_child(inst)
+		return
 	var rock := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
