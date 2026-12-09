@@ -60,6 +60,7 @@ var _walk := 0.0
 var _moving := false
 var _scan := 0.0
 var _stuck := 0.0
+var _skip_node = null   # ресурсът, до който последно не успя да стигне
 var _path := PackedVector3Array()
 var _path_i := 0
 var _path_goal := Vector3(INF, 0, 0)
@@ -275,6 +276,12 @@ func order_follow(ally) -> void:
 
 func order_gather(node) -> void:
 	_clear_orders()
+	_skip_node = null
+	# Дърво навътре в гората: сече най-близкото до него, до което има път.
+	if not get_parent().can_reach_resource(team, node):
+		var near = _find_resource(node.kind, node.global_position, 10.0)
+		if near != null:
+			node = near
 	gather_node = node
 	gather_kind = node.kind
 	_last_node_pos = node.global_position
@@ -461,6 +468,13 @@ func _worker_logic(delta: float) -> void:
 		gather_kind = ""   # наоколо няма повече от този ресурс
 		return
 	var reach2: float = gather_node.radius + radius + 0.3
+	if _stuck > 1.5 and _flat_dist(gather_node) > reach2:
+		# Не може да стигне това дърво (напр. затворено от други): взима друго.
+		_stuck = 0.0
+		_skip_node = gather_node
+		_last_node_pos = global_position
+		gather_node = _find_resource(gather_kind, global_position, 18.0)
+		return
 	if _flat_dist(gather_node) <= reach2:
 		_face(gather_node.global_position, delta)
 		_last_node_pos = gather_node.global_position
@@ -686,11 +700,11 @@ func _find_resource(res_kind: String, from: Vector3, max_dist: float):
 	var best = null
 	var best_d := max_dist
 	for r in get_tree().get_nodes_in_group("resources"):
-		if r.kind != res_kind or r.amount <= 0:
+		if r.kind != res_kind or r.amount <= 0 or r == _skip_node:
 			continue
 		var rp: Vector3 = r.global_position
 		var d := Vector2(rp.x - from.x, rp.z - from.z).length()
-		if d < best_d:
+		if d < best_d and get_parent().can_reach_resource(team, r):
 			best = r
 			best_d = d
 	return best

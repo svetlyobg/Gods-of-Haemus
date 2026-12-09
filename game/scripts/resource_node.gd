@@ -98,6 +98,8 @@ func _apply_overlay(n: Node, mat) -> void:
 func _deplete() -> void:
 	remove_from_group("resources")
 	remove_from_group("obstacles")
+	if get_parent().has_method("nav_changed"):
+		get_parent().nav_changed()   # пътят през отсеченото дърво се отваря веднага
 	_static.queue_free()
 	if _shake_tw != null and _shake_tw.is_valid():
 		_shake_tw.kill()

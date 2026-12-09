@@ -37,6 +37,7 @@ var _nav_dirty := true
 var _nav_timer := 0.0
 const NAV_HALF := 48        # решетката покрива -48..48 м, клетка 1 м
 const NAV_CLEAR := 0.6      # колко далеч от сградите минава пътят
+const TREE_CLEAR := 0.45    # и от дърветата (по-плътно, за да се провира между редките)
 
 var _mouse_down := false
 var _dragging := false
@@ -176,6 +177,8 @@ func _tree_ok(p: Vector3) -> bool:
 		if Vector2(tp.x - p.x, tp.z - p.z).length() < min_d:
 			return false
 	for o in get_tree().get_nodes_in_group("obstacles"):
+		if _is_tree(o):
+			continue   # разстоянието между дърветата е проверено горе
 		var op: Vector3 = o.global_position
 		if Vector2(op.x - p.x, op.z - p.z).length() < o.radius + 1.5:
 			return false
@@ -199,6 +202,7 @@ func _add_tree(p: Vector3, s: float) -> void:
 	var node = ResourceScript.new()
 	node.setup("wood", 80, 0.6, 4.5 * s)
 	node.position = p
+	node.add_to_group("obstacles")   # гората не се минава; отсеченото дърво отваря път
 	add_child(node)
 	var h := absi(int(p.x * 31.0 + p.z * 17.0))
 	var tree := _nature(TREE_MODELS[h % TREE_MODELS.size()])
@@ -359,6 +363,8 @@ func can_place(kind: String, p: Vector3) -> bool:
 		return false
 	var walled: bool = kind in Data.WALL_KINDS
 	for o in get_tree().get_nodes_in_group("obstacles"):
+		if _is_tree(o):
+			continue   # дърветата се проверяват отделно (палисадата може плътно до тях)
 		var op: Vector3 = o.global_position
 		var fence: bool = kind in ["wall", "post"]
 		if fence and o.is_in_group("buildings") and o.kind in ["wall", "post"]:
@@ -1154,7 +1160,8 @@ func _formation_move(units: Array, point: Vector3) -> void:
 # --- Търсене на път --------------------------------------------------------
 # Решетка 1×1 м с A*. Сградите, палисадата и златните жили са непроходими.
 # Портата е проходима само за своя отбор и само ако не е заключена.
-# Дърветата са проходими (иначе гората би затворила пътя до сеченето).
+# Дърветата също са непроходими: работникът сече гората от края навътре
+# (вж. can_reach_resource), а отсеченото дърво отваря път.
 
 func _init_nav() -> void:
 	for t in 2:
@@ -1181,8 +1188,35 @@ func _rebuild_nav() -> void:
 			_mark_building(_grids[t], b)
 	for r in get_tree().get_nodes_in_group("resources"):
 		if r.is_in_group("obstacles"):
+			var clear := TREE_CLEAR if _is_tree(r) else NAV_CLEAR
 			for g in _grids:
-				_mark_circle(g, r.global_position, r.radius + NAV_CLEAR)
+				_mark_circle(g, r.global_position, r.radius + clear)
+
+
+func _is_tree(o) -> bool:
+	return o.is_in_group("resources") and o.kind == "wood"
+
+
+func nav_changed() -> void:
+	_nav_dirty = true
+
+
+func can_reach_resource(team: int, r) -> bool:
+	# Може ли единица да застане до ресурса: има ли свободна клетка на една
+	# ръка разстояние от него. Дърветата навътре в гората се сечат след крайните.
+	if not _is_tree(r):
+		return true
+	if _nav_dirty:
+		_rebuild_nav()
+	var g: AStarGrid2D = _grids[team]
+	var c: Vector3 = r.global_position
+	var reach: float = r.radius + TREE_CLEAR + 0.9
+	for ix in range(floori(c.x - reach), ceili(c.x + reach) + 1):
+		for iz in range(floori(c.z - reach), ceili(c.z + reach) + 1):
+			var id := Vector2i(ix, iz)
+			if g.is_in_boundsv(id) and not g.is_point_solid(id) 					and Vector2(ix + 0.5 - c.x, iz + 0.5 - c.z).length() <= reach:
+				return true
+	return false
 
 
 func _mark_building(g: AStarGrid2D, b) -> void:

@@ -109,7 +109,7 @@ func _nearest_resource(kind: String, from: Vector3):
 		if r.kind != kind or r.amount <= 0:
 			continue
 		var d: float = from.distance_to(r.global_position)
-		if d < best_d:
+		if d < best_d and main.can_reach_resource(team, r):
 			best = r
 			best_d = d
 	return best
