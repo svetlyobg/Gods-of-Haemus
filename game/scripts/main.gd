@@ -9,6 +9,7 @@ const BuildingScript := preload("res://scripts/building.gd")
 const ResourceScript := preload("res://scripts/resource_node.gd")
 const CameraScript := preload("res://scripts/rts_camera.gd")
 const ProjectileScript := preload("res://scripts/projectile.gd")
+const SfxScript := preload("res://scripts/sfx.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const AIScript := preload("res://scripts/ai.gd")
 
@@ -18,6 +19,7 @@ const LAYER_BUILDINGS := 1
 const LAYER_RESOURCES := 2
 
 var camera: CameraScript
+var sfx: SfxScript
 var hud: HudScript
 var ai: AIScript
 var selection: Array = []      # избрани единици
@@ -57,6 +59,10 @@ func _ready() -> void:
 	camera = CameraScript.new()
 	add_child(camera)
 	camera.center_on(Vector3(0, 0, 26))
+
+	sfx = SfxScript.new()
+	sfx.main = self
+	add_child(sfx)
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -414,7 +420,9 @@ func _on_building_died(b) -> void:
 	_refresh_commands()
 
 
-func _on_building_completed(_b) -> void:
+func _on_building_completed(b) -> void:
+	if b.team == PLAYER:
+		sfx.play("building_done")
 	_refresh_commands()
 
 
@@ -474,6 +482,7 @@ func _on_ranged_attack(u, t) -> void:
 	p.add_child(mi)
 	add_child(p)
 	p.launch(u.global_position + Vector3(0, 1.7, 0), t, u, u.attack_damage)
+	sfx.play("javelin" if u.kind == "peltast" else "arrow", u.global_position)
 
 
 func _on_heal(u, t) -> void:
@@ -821,6 +830,7 @@ func _on_tower_shot(b, t, origin: Vector3) -> void:
 	p.add_child(mi)
 	add_child(p)
 	p.launch(origin, t, b, b.attack_damage)
+	sfx.play("arrow", origin)
 
 
 # --- Вход ------------------------------------------------------------------

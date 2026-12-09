@@ -243,6 +243,7 @@ func _army(town) -> void:
 	if not _warned and main.elapsed >= first_wave - WARNING_TIME:
 		_warned = true
 		main.alert("Врагът ще нападне след %d секунди!" % int(WARNING_TIME))
+		main.sfx.play("wave_warning")
 	if main.elapsed >= first_wave and home_count >= _wave_size:
 		var goal = _player_target(tp)
 		if goal != null:
@@ -252,6 +253,7 @@ func _army(town) -> void:
 			_wave_size += _wave_step
 			waves_sent += 1
 			main.alert("Врагът тръгна срещу теб! (вълна %d)" % waves_sent)
+			main.sfx.play("wave")
 
 	# Войниците навън, които са спрели, продължават към играча.
 	for f in fighters:

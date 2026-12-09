@@ -491,6 +491,7 @@ func _worker_logic(delta: float) -> void:
 				if _cooldown <= 0.0:
 					_cooldown = 0.7
 					_swing = 1.0
+					_sound("build")
 			else:
 				_move_to(build_target.global_position, delta, reach - 0.2)
 			return
@@ -523,6 +524,7 @@ func _worker_logic(delta: float) -> void:
 		if _cooldown <= 0.0:
 			_cooldown = GATHER_TIME
 			_swing = 1.0
+			_sound("chop" if gather_node.kind == "wood" else "pick")
 			if carry_kind != gather_node.kind:
 				carry_amount = 0
 				carry_kind = gather_node.kind
@@ -552,6 +554,14 @@ func _strike() -> void:
 		target.take_damage(Data.damage_to(target, attack_damage, false), self)
 		if _anim:
 			_swing = 1.0   # работник в бой: замахва с брадвата
+		if is_worker:
+			_sound("chop")
+
+
+func _sound(slot: String) -> void:
+	var m = get_parent()
+	if m and m.get("sfx"):
+		m.sfx.play(slot, global_position)
 
 
 func take_damage(amount: float, from) -> void:
