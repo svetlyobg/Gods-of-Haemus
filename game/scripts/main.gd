@@ -12,6 +12,7 @@ const ProjectileScript := preload("res://scripts/projectile.gd")
 const SfxScript := preload("res://scripts/sfx.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const AIScript := preload("res://scripts/ai.gd")
+const TerrainScript := preload("res://scripts/terrain.gd")
 
 const PLAYER := 0
 const ENEMY := 1
@@ -22,6 +23,7 @@ var camera: CameraScript
 var sfx: SfxScript
 var hud: HudScript
 var ai: AIScript
+var terrain: TerrainScript
 var selection: Array = []      # избрани единици
 var selected_building = null   # или една избрана сграда
 var resources: Array = []      # по отбор: {"wood": n, "gold": n}
@@ -54,7 +56,9 @@ func _ready() -> void:
 	var d: Dictionary = Data.diff()
 	resources = [d["player_res"].duplicate(), d["ai_res"].duplicate()]
 	_build_environment()
-	_build_ground()
+	terrain = TerrainScript.new()
+	add_child(terrain)
+	terrain.setup()   # земя, река, брод, мост, скали
 
 	camera = CameraScript.new()
 	add_child(camera)
@@ -73,6 +77,7 @@ func _ready() -> void:
 	_spawn_base(PLAYER, 1.0)
 	_spawn_base(ENEMY, -1.0)
 	_build_map()
+	terrain.decorate([[Vector3(0, 0, 32), 9.0], [Vector3(0, 0, -32), 9.0]])
 
 	_init_nav()
 
@@ -122,15 +127,6 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
-func _build_ground() -> void:
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(110, 110)
-	plane.material = _mat(Color("6f8a4a"))
-	var mi := MeshInstance3D.new()
-	mi.mesh = plane
-	add_child(mi)
-
-
 func _build_map() -> void:
 	# Златни жили: по две до всяко селище и две ничии в средата на картата.
 	for s in [1.0, -1.0]:
@@ -164,14 +160,20 @@ func _build_map() -> void:
 		if edge and _tree_ok(p):
 			_add_tree(p, rng.randf_range(0.8, 1.4))
 			placed += 1
-	# Камъни за украса (без значение за играта).
-	for i in 16:
+	# Камъни за украса (без значение за играта), но не в реката.
+	var rocks := 0
+	while rocks < 16:
 		var p := Vector3(rng.randf_range(-17, 17), 0, rng.randf_range(-18, 18))
+		if terrain.blocks_build(p, 0.8):
+			continue
 		_add_rock(p, rng.randf_range(0.25, 0.6), rng.randf() * TAU)
+		rocks += 1
 
 
 func _tree_ok(p: Vector3) -> bool:
 	if absf(p.x) > 47.0 or absf(p.z) > 47.0:
+		return false
+	if terrain.blocks_build(p, 1.0):   # река, брод, мост, скали
 		return false
 	# Да не е пред селището, където стоят единиците.
 	for s in [1.0, -1.0]:
@@ -366,6 +368,8 @@ func can_place(kind: String, p: Vector3) -> bool:
 	var r: float = Data.BUILDING_TYPES[kind]["radius"]
 	var lim := 47.5 if kind in Data.WALL_KINDS else 46.0
 	if absf(p.x) > lim or absf(p.z) > lim:
+		return false
+	if terrain.blocks_build(p, r):   # не в реката, на брода, моста или в скала
 		return false
 	var walled: bool = kind in Data.WALL_KINDS
 	for o in get_tree().get_nodes_in_group("obstacles"):
@@ -1191,6 +1195,9 @@ func _rebuild_nav() -> void:
 	_nav_timer = 3.0   # и периодично, заради изкопаните жили
 	for g in _grids:
 		g.fill_solid_region(g.region, false)
+		for c in terrain.solid:   # реката и скалите
+			if g.is_in_boundsv(c):
+				g.set_point_solid(c, true)
 	for b in get_tree().get_nodes_in_group("buildings"):
 		for t in 2:
 			if b.kind == "gate" and b.team == t and not b.locked:

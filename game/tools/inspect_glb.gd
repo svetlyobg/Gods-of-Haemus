@@ -21,8 +21,13 @@ func _aabb(n: Node, xf: Transform3D) -> AABB:
 			r = a if first else r.merge(a); first = false
 	return r
 func _init() -> void:
-	for f in ["settlement","storehouse","barracks","shrine","tower","palisade","post","gate"]:
-		var sc: PackedScene = load("res://assets/buildings/%s.glb" % f)
+	# Без аргументи: сградите. С аргументи: пълни пътища, напр. res://assets/nature/ford.glb
+	var files: Array = OS.get_cmdline_user_args()
+	if files.is_empty():
+		for f in ["settlement","storehouse","barracks","shrine","tower","palisade","post","gate"]:
+			files.append("res://assets/buildings/%s.glb" % f)
+	for f in files:
+		var sc: PackedScene = load(f)
 		var n := sc.instantiate()
 		print("=== ", f, " total aabb=", _aabb(n, Transform3D()))
 		_dump(n, 0)

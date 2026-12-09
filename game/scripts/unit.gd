@@ -335,9 +335,15 @@ func _physics_process(delta: float) -> void:
 	else:
 		_fighter_logic(delta)
 
+	var before := global_position
 	_separate(delta)
 	position.x = clampf(position.x, -BOUNDS, BOUNDS)
 	position.z = clampf(position.z, -BOUNDS, BOUNDS)
+	# Избутването не бива да вкара единицата в реката или в скала.
+	var terrain = get_parent().terrain
+	if terrain.is_solid(global_position) and not terrain.is_solid(before):
+		global_position = before
+	position.y = terrain.height_at(global_position)
 
 	# Засядане: иска да върви, но почти не мърда (напр. опрял е в палисада).
 	var moved := Vector2(global_position.x - _prev_pos.x, global_position.z - _prev_pos.z).length()
@@ -663,8 +669,13 @@ func _move_to(pos: Vector3, delta: float, stop: float) -> bool:
 	var dw := to_wp.length()
 	if dw < 0.001:
 		return false
-	var step := minf(speed * delta, dw if wp != pos else d - stop)
+	var terrain = get_parent().terrain
+	var step := minf(speed * terrain.speed_at(global_position) * delta, dw if wp != pos else d - stop)
 	var dir := to_wp / dw
+	if terrain.is_solid(global_position + dir * step) and not terrain.is_solid(global_position):
+		# Напред е вода или скала: ако целта е там, стига се до брега; иначе нов път.
+		_path_goal = Vector3(INF, 0, INF)
+		return terrain.is_solid(pos)
 	global_position += dir * step
 	_face(global_position + dir, delta)
 	_moving = true

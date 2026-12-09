@@ -37,8 +37,14 @@ func _process(delta: float) -> void:
 
 
 func _paint_terrain() -> void:
-	# 1 пиксел = 1 м: тревата, дърветата и златните жили.
+	# 1 пиксел = 1 м: тревата, реката, скалите, дърветата и златните жили.
 	_img.fill(GROUND)
+	# Реката, бродовете, мостът и скалите (от terrain.gd).
+	for c in main.terrain.paint:
+		var px: int = c.x + int(HALF)
+		var pz: int = c.y + int(HALF)
+		if px >= 0 and pz >= 0 and px < _img.get_width() and pz < _img.get_height():
+			_img.set_pixel(px, pz, main.terrain.paint[c])
 	for r in get_tree().get_nodes_in_group("resources"):
 		var p: Vector3 = r.global_position
 		var col := TREE if r.kind == "wood" else GOLD
