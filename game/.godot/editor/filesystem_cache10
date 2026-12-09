@@ -1,0 +1,16 @@
+78098b89c88a74ebe8c20117b8754620
+::res://::1796830944
+README.md::TextFile::-1::1796830350::0::1::::<><><>0<>0<><>::
+::res://assets/::1796830218
+::res://assets/units/::1796830218
+horseman.glb::PackedScene::3375493771983115711::1796830218::1796830946::1::::<><><>0<>0<>25bad4041070fb8a2ce1cfc7d91d2909<>res://.godot/imported/horseman.glb-964a773948d530dbed1cb84eee25ed15.scn::
+peltast.glb::PackedScene::5174641055219113599::1796830218::1796830946::1::::<><><>0<>0<>718d8cb9b471a82b97b82e8c31f63b72<>res://.godot/imported/peltast.glb-c658cd70d141b01feda42abf50118c3b.scn::
+singer.glb::PackedScene::8173786736619488873::1796830218::1796830946::1::::<><><>0<>0<>940ffe458878dca467aaa087fdf92cfa<>res://.godot/imported/singer.glb-60b720023b47485f6f7f9e44fdb34b3c.scn::
+::res://scenes/::1796830222
+main.tscn::PackedScene::-1::1796830222::0::1::::<><><>0<>0<><>::res://scripts/main.gd
+::res://scripts/::1796830340
+hud.gd::GDScript::4280646197022495100::1796830272::0::1::::<>Control<><>0<>0<><>::
+main.gd::GDScript::2117252768278511314::1796830340::0::1::::<>Node3D<><>0<>0<><>::
+projectile.gd::GDScript::8829337517594176605::1796830272::0::1::::<>Node3D<><>0<>0<><>::
+rts_camera.gd::GDScript::208602913473477447::1796830272::0::1::::<>Camera3D<><>0<>0<><>::
+unit.gd::GDScript::2992906080120675729::1796830272::0::1::::<>Node3D<><>0<>0<><>::

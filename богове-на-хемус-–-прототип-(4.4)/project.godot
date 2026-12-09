@@ -1,0 +1,17 @@
+config_version=5
+
+[application]
+
+config/name="Богове на Хемус – прототип (4.4)"
+config/description="Сив прототип (greybox) на RTS: траки, избиране, движение и бой."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
