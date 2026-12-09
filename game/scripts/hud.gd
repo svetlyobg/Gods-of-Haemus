@@ -12,6 +12,7 @@ var _panel: PanelContainer
 var _box: HBoxContainer
 var _buttons: Array = []   # [Button, def]
 var minimap: MinimapScript
+var _icons := {}           # име -> Texture2D или null (game/assets/icons/<име>.png)
 
 
 func _ready() -> void:
@@ -38,12 +39,30 @@ func set_commands(defs: Array) -> void:
 		var cost_line := "" if no_cost else "\n" + Data.cost_text(d["cost"])
 		b.text = d["text"] + cost_line
 		b.custom_minimum_size = Vector2(120, 54)
+		var tex := _icon(d.get("icon", ""))
+		if tex != null:
+			# Иконата е над името и цената; ако я няма, бутонът е само текст.
+			b.icon = tex
+			b.expand_icon = true
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			b.add_theme_constant_override("icon_max_width", 48)
+			b.custom_minimum_size = Vector2(120, 108)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(d["action"])
 		_box.add_child(b)
 		_buttons.append([b, d])
 	_panel.visible = not defs.is_empty()
 	_panel.reset_size()
+
+
+func _icon(icon_name: String) -> Texture2D:
+	if icon_name == "":
+		return null
+	if not _icons.has(icon_name):
+		var path := "res://assets/icons/%s.png" % icon_name
+		_icons[icon_name] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[icon_name]
 
 
 func _process(_delta: float) -> void:

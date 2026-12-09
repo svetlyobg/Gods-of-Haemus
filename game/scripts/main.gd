@@ -1357,16 +1357,17 @@ func _refresh_commands() -> void:
 	if has_worker:
 		for k in Data.BUILD_MENU:
 			var bd: Dictionary = Data.BUILDING_TYPES[k]
-			defs.append({"text": bd["name"], "cost": bd["cost"], "action": start_placing.bind(k)})
+			defs.append({"text": bd["name"], "cost": bd["cost"], "action": start_placing.bind(k), "icon": k})
 	elif selected_building != null and selected_building.team == PLAYER and selected_building.complete 			and selected_building.kind == "gate":
 		var txt := "Отключи портата" if selected_building.locked else "Заключи портата"
-		defs.append({"text": txt, "cost": {}, "action": _toggle_gate, "plain": true})
+		var ico := "gate_unlock" if selected_building.locked else "gate_lock"
+		defs.append({"text": txt, "cost": {}, "action": _toggle_gate, "plain": true, "icon": ico})
 	elif selected_building != null and selected_building.team == PLAYER and selected_building.complete:
 		for k in selected_building.trains:
 			var ud: Dictionary = Data.UNIT_TYPES[k]
-			defs.append({"text": ud["name"], "cost": ud["cost"], "action": _train_selected.bind(k), "pop": true})
+			defs.append({"text": ud["name"], "cost": ud["cost"], "action": _train_selected.bind(k), "pop": true, "icon": k})
 		if not selected_building.trains.is_empty():
-			defs.append({"text": "Отказ", "cost": {}, "action": _cancel_selected, "cancel": true})
+			defs.append({"text": "Отказ", "cost": {}, "action": _cancel_selected, "cancel": true, "icon": "cancel"})
 	hud.set_commands(defs)
 
 
