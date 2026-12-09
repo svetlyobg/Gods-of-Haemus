@@ -99,7 +99,9 @@ reference/images/      снимки за вдъхновение
   - Прост `Armature` (15 кости): `Pelvis` (таз), `Spine` (гръбнак), `Head` (глава), ръце (`UpperArm.R/L`, `Forearm.R/L`, `Hand.R/L`) и крака (`Thigh.R/L`, `Shin.R/L`, `Foot.R/L`). Без IK в експорта — чисти изпечени FK ключови кадри на **24 fps**.
   - Мешът е вързан твърдо (100% тегло по острови/части към съответната кост, с `Armature` модификатор), за да се запази low-poly стилът без разтягане.
   - Отделните реквизити остават отделни обекти с точните си имена, вързани с **bone parent** (`parent_type='BONE'`): напр. `Worker_Axe` → `Hand.R`, `Worker_Load_Wood` и `Worker_Load_Gold` → `Spine`.
-  - Действия (Actions) с точни имена и плавен цикъл (първи = последен кадър; без `Death`): `Idle` (~2 s, 48 к.), `Walk` (~1 s, 24 к., ходене на място без преместване на корена), `Work` (~0,8 s, 20 к., удар в средата на кадър 10), `Carry` (~1 s, 24 к., по-тежка стъпка с товар), `Death` (~1 s, 24 к., пада назад, не е в цикъл).
+  - Действия (Actions) с точни имена и плавен цикъл (първи = последен кадър; без `Death`):
+    - **Работник (`worker`)**: `Idle` (0..48, 2 s), `Walk` (0..24, 1 s), `Work` (0..20, 0,83 s, удар на **кадър 10**), `Carry` (0..24, 1 s), `Death` (0..24, 1 s).
+    - **Пелтаст (`peltast`)**: `Idle` (0..48, 2 s), `Walk` (0..24, 1 s), `Attack` (0..20, 0,83 s, пускане на дротика на **кадър 10**), `Death` (0..24, 1 s). `Peltast_Javelins` → `Hand.R`, `Peltast_Pelte` → `Hand.L`.
 - Експорт: за статични модели `export_scene.gltf(use_selection=True, export_format='GLB', export_yup=True, export_apply=True)`; за анимирани със скелет `export_scene.gltf(use_selection=True, export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='ACTIONS', export_apply=False)`.
 - Рендерите се правят с `render.render(write_still=True)` в `art/units/thracians/renders/`.
 - Снимка за README: `Godot --path game --resolution 1600x900 -s res://tools/screenshot.gd -- <абсолютен път>/docs/screenshot.png stage`.
