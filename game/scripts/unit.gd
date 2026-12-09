@@ -68,6 +68,7 @@ var _team_ring: MeshInstance3D
 var _sel_ring: MeshInstance3D
 var _carry_mesh: MeshInstance3D
 var _carry_mats := {}
+var _loads := {}           # вид ресурс -> товар от модела
 var _tool: Node3D
 var _swing := 0.0
 var _working := false
@@ -108,13 +109,20 @@ func setup(data: Dictionary, p_team: int) -> void:
 		if axe is Node3D:
 			_tool = axe
 			_tool.rotation.x = 0.3
+		# Товар на гърба от модела (Worker_Load_Wood / Worker_Load_Gold), ако го има.
+		for k in RES_COLORS:
+			var load_node := inst.find_child("Worker_Load_" + k.capitalize(), true, false)
+			if load_node is Node3D:
+				_loads[k] = load_node
+				load_node.visible = false
 
-	if is_worker:
+	if is_worker and _loads.size() < RES_COLORS.size():
+		# Резервен товар: малка плоска кутия на гърба (моделът гледа към +Z, гърбът е -Z).
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.35, 0.35, 0.35)
+		bm.size = Vector3(0.3, 0.22, 0.16)
 		_carry_mesh = MeshInstance3D.new()
 		_carry_mesh.mesh = bm
-		_carry_mesh.position = Vector3(0, 1.25, -0.3)
+		_carry_mesh.position = Vector3(0, 1.15, -0.24)
 		_carry_mesh.visible = false
 		_pivot.add_child(_carry_mesh)
 		for k in RES_COLORS:
@@ -325,9 +333,17 @@ func _physics_process(delta: float) -> void:
 		_tool.rotation.x = lerp_angle(_tool.rotation.x, angle, minf(1.0, delta * 18.0))
 		_swing = maxf(_swing - delta * 2.2, 0.0)
 
-	if _carry_mesh:
-		_carry_mesh.visible = carry_amount > 0
-		if carry_amount > 0 and _carry_mats.has(carry_kind):
+	_update_carry()
+
+
+func _update_carry() -> void:
+	var show := carry_amount > 0 and not dead
+	if not _loads.is_empty():
+		for k in _loads:
+			_loads[k].visible = show and k == carry_kind
+	elif _carry_mesh:
+		_carry_mesh.visible = show
+		if show and _carry_mats.has(carry_kind):
 			_carry_mesh.material_override = _carry_mats[carry_kind]
 
 
@@ -502,8 +518,7 @@ func _die() -> void:
 	remove_from_group("units")
 	set_selected(false)
 	_team_ring.visible = false
-	if _carry_mesh:
-		_carry_mesh.visible = false
+	_update_carry()
 	died.emit(self)
 	var tw := create_tween()
 	tw.tween_property(_pivot, "rotation:z", PI / 2.0, 0.45) \

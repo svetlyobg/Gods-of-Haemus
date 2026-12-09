@@ -1181,15 +1181,47 @@ func find_path(team: int, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var a := _nearest_free(g, _cell(from))
 	var ids := g.get_id_path(a, _cell(to), true)
 	var out := PackedVector3Array()
-	# Пропуска точките по права линия, оставя само завоите.
-	for i in range(1, ids.size()):
-		if i < ids.size() - 1:
-			var d1: Vector2i = ids[i] - ids[i - 1]
-			var d2: Vector2i = ids[i + 1] - ids[i]
-			if d1 == d2:
-				continue
-		out.append(Vector3(ids[i].x + 0.5, 0, ids[i].y + 0.5))
+	if ids.size() < 2:
+		return out
+	# Изглаждане: от всяка точка тръгва право към най-далечната клетка от пътя,
+	# до която се вижда без препятствие. Така пътят не е стъпаловиден по решетката.
+	# Проверява се само до завоите на пътя (по-евтино от всяка клетка).
+	var pts: Array[Vector2] = [Vector2(ids[0].x + 0.5, ids[0].y + 0.5)]
+	for k in range(1, ids.size()):
+		if k < ids.size() - 1 and ids[k] - ids[k - 1] == ids[k + 1] - ids[k]:
+			continue
+		pts.append(Vector2(ids[k].x + 0.5, ids[k].y + 0.5))
+	var start := Vector2(from.x, from.z)
+	if _cell(from) != a or not _clear_line(g, start, pts[0]):
+		start = pts[0]   # стои в препятствие: първо излиза до свободната клетка
+		out.append(Vector3(start.x, 0, start.y))
+	var i := 0
+	while i < pts.size() - 1:
+		var j := i + 1
+		while j + 1 < pts.size() and _clear_line(g, start, pts[j + 1]):
+			j += 1
+		out.append(Vector3(pts[j].x, 0, pts[j].y))
+		start = pts[j]
+		i = j
 	return out
+
+
+func _clear_line(g: AStarGrid2D, a: Vector2, b: Vector2) -> bool:
+	# Права линия без непроходими клетки, с поле от по 0,3 м встрани.
+	var v := b - a
+	var length := v.length()
+	if length < 0.001:
+		return true
+	var side := Vector2(-v.y, v.x) / length * 0.3
+	var steps := ceili(length / 0.25)
+	for s in steps + 1:
+		var p := a + v * (float(s) / steps)
+		for off in [Vector2.ZERO, side, -side]:
+			var q: Vector2 = p + off
+			var id := Vector2i(floori(q.x), floori(q.y))
+			if not g.is_in_boundsv(id) or g.is_point_solid(id):
+				return false
+	return true
 
 
 # --- Контур при посочване --------------------------------------------------
