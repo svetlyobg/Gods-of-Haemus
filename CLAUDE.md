@@ -102,6 +102,7 @@ reference/images/      снимки за вдъхновение
   - Действия (Actions) с точни имена и плавен цикъл (първи = последен кадър; без `Death`):
     - **Работник (`worker`)**: `Idle` (0..48, 2 s), `Walk` (0..24, 1 s), `Work` (0..20, 0,83 s, удар на **кадър 10**), `Carry` (0..24, 1 s), `Death` (0..24, 1 s).
     - **Пелтаст (`peltast`)**: `Idle` (0..48, 2 s), `Walk` (0..24, 1 s), `Attack` (0..20, 0,83 s, пускане на дротика на **кадър 10**), `Death` (0..24, 1 s). `Peltast_Javelins` → `Hand.R`, `Peltast_Pelte` → `Hand.L`.
+    - **Конник (`horseman`)**: един общ `Horseman_Armature` (27 кости за коня и ездача): `Idle` (0..48, 2 s), `Walk` (0..20, 0,83 s, галоп на място), `Attack` (0..20, 0,83 s, удар с копие на **кадър 10**), `Death` (0..28, 1,17 s, кон и ездач падат на една страна). `Horseman_Spear` → `Hand.R`.
 - Експорт: за статични модели `export_scene.gltf(use_selection=True, export_format='GLB', export_yup=True, export_apply=True)`; за анимирани със скелет `export_scene.gltf(use_selection=True, export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='ACTIONS', export_apply=False)`.
 - Рендерите се правят с `render.render(write_still=True)` в `art/units/thracians/renders/`.
 - Снимка за README: `Godot --path game --resolution 1600x900 -s res://tools/screenshot.gd -- <абсолютен път>/docs/screenshot.png stage`.
