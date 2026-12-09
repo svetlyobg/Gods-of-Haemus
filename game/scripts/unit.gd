@@ -3,6 +3,8 @@ extends Node3D
 ## Моделите нямат скелет, затова „анимациите“ са подскок при ходене,
 ## напад напред при удар или работа и падане настрани при смърт.
 
+const Data := preload("res://scripts/game_data.gd")
+
 signal died(unit)
 signal attacked(unit, target)            # далечна атака: main хвърля дротик
 signal healed(unit, target)              # лечение: main показва ефект
@@ -491,7 +493,7 @@ func _strike() -> void:
 	if is_ranged:
 		attacked.emit(self, target)
 	else:
-		target.take_damage(attack_damage, self)
+		target.take_damage(Data.damage_to(target, attack_damage, false), self)
 
 
 func take_damage(amount: float, from) -> void:

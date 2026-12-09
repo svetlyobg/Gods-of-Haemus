@@ -1,6 +1,8 @@
 extends Node3D
 ## Дротик на пелтаст: лети по дъга към целта и нанася щета при попадение.
 
+const Data := preload("res://scripts/game_data.gd")
+
 var target = null
 var source = null
 var damage := 0.0
@@ -33,7 +35,7 @@ func _process(delta: float) -> void:
 			var src = null
 			if source != null and is_instance_valid(source) and not source.dead:
 				src = source
-			target.take_damage(damage, src)
+			target.take_damage(Data.damage_to(target, damage, true), src)
 		queue_free()
 		return
 	var next := _start.lerp(target_pos, _t) + Vector3.UP * sin(_t * PI) * _arc

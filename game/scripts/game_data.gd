@@ -113,8 +113,20 @@ const BUILDING_TYPES := {
 # Тези сгради могат да стоят плътно една до друга.
 const WALL_KINDS := ["wall", "post", "gate", "tower"]
 
+# Стените (палисада, стълб, порта, кула) поемат само част от щетата на войниците:
+# дротик или стрела почти не вреди на дървото, брадва и меч – малко повече.
+const WALL_DAMAGE_RANGED := 0.15
+const WALL_DAMAGE_MELEE := 0.4
+
 # Какво може да строи работникът (Селището засега не е в менюто).
 const BUILD_MENU := ["storehouse", "barracks", "shrine", "wall", "gate", "tower"]
+
+
+static func damage_to(target, amount: float, ranged: bool) -> float:
+	# Щета след намалението по стените (за всичко друго е пълна).
+	if target.is_in_group("buildings") and target.kind in WALL_KINDS:
+		return amount * (WALL_DAMAGE_RANGED if ranged else WALL_DAMAGE_MELEE)
+	return amount
 
 
 static func cost_text(cost: Dictionary) -> String:
