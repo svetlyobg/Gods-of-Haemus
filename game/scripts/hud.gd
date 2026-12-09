@@ -119,7 +119,7 @@ func _draw() -> void:
 		draw_rect(drag_rect, Color(0.6, 1.0, 0.6, 0.12), true)
 		draw_rect(drag_rect, Color(0.6, 1.0, 0.6, 0.9), false, 1.0)
 
-	_text(Vector2(16, 30), "Богове на Хемус — сив прототип", 20, Color(1, 0.88, 0.6))
+	_text(Vector2(16, 30), "Богове на Хемус — прототип", 20, Color(1, 0.88, 0.6))
 	_text(Vector2(16, 54), main.status_text(), 15)
 	var res: String = main.resource_text()
 	_text(Vector2(vs.x - _text_width(res, 20) - 20, 32), res, 20, Color(1, 0.92, 0.7))

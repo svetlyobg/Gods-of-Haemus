@@ -1,6 +1,6 @@
 extends Node3D
 ## Сграда: строи се от работници, обучава единици, може да бъде разрушена.
-## Засега е сива кутия (greybox) от примитиви.
+## Изглед: модел от game/assets/buildings, а ако липсва – сива кутия от примитиви.
 
 signal died(building)
 signal completed(building)
@@ -10,7 +10,17 @@ signal hurt(building)                # ударена: main показва из�
 
 const Data := preload("res://scripts/game_data.gd")
 const TEAM_COLORS := [Color(0.25, 0.55, 1.0), Color(0.95, 0.25, 0.2)]
-const MAX_QUEUE := 5
+const MAX_QUEUE := 10
+const MODELS := {
+	"town": "res://assets/buildings/settlement.glb",
+	"storehouse": "res://assets/buildings/storehouse.glb",
+	"barracks": "res://assets/buildings/barracks.glb",
+	"shrine": "res://assets/buildings/shrine.glb",
+	"tower": "res://assets/buildings/tower.glb",
+	"wall": "res://assets/buildings/palisade.glb",
+	"post": "res://assets/buildings/post.glb",
+	"gate": "res://assets/buildings/gate.glb",
+}
 
 var team := 0
 var kind := ""
@@ -115,6 +125,37 @@ func setup(data: Dictionary, p_team: int, built: bool) -> void:
 
 
 func _build_visual() -> void:
+	if _build_model():
+		return
+	_build_greybox()
+
+
+func _build_model() -> bool:
+	# Модел от Blender (game/assets/buildings). Ако го няма, остава сивата кутия.
+	if not MODELS.has(kind) or not ResourceLoader.exists(MODELS[kind]):
+		return false
+	var model: Node3D = (load(MODELS[kind]) as PackedScene).instantiate()
+	# В Blender лицето е към -Y, т.е. към +Z в Godot: вратите гледат към камерата
+	# (камерата на играча гледа от юг, +Z). Затова моделът не се обръща.
+	_body.add_child(model)
+	match kind:
+		"town":
+			for x in [-1.6, 1.6]:
+				_build_archer(Vector3(x, 0, size / 2.0 + 0.7))
+		"tower":
+			_build_archer(Vector3(0, 5.0, 0))  # горната площадка е на 5 м
+		"gate":
+			# Крилата имат начало в пантата: ляво (-X) и дясно (+X).
+			for leaf_name in ["GateLeaf_L", "GateLeaf_R"]:
+				var leaf := model.find_child(leaf_name, true, false) as Node3D
+				if leaf:
+					_doors.append(leaf)
+			_lock_bar = _box(_body, Vector3(size - 0.6, 0.2, 0.3), Vector3(0, 1.1, 0), Color("3a3a3a"))
+			_lock_bar.visible = false
+	return true
+
+
+func _build_greybox() -> void:
 	var stone := Color("8b857a")
 	var wood := Color("7a5532")
 	var wall := Color("b39b72")

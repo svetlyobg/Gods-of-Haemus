@@ -11,7 +11,7 @@
 
 [Български](#български) · [English](#english)
 
-![Сив прототип в Godot / Greybox prototype in Godot](docs/screenshot.png)
+![Прототип в Godot / Prototype in Godot](docs/screenshot.png)
 
 | Пелтаст / Peltast | Конник / Horseman | Орфически певец / Orphic singer |
 |---|---|---|
