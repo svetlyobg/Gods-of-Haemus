@@ -73,6 +73,13 @@ var _carry_mesh: MeshInstance3D
 var _carry_mats := {}
 var _loads := {}           # вид ресурс -> товар от модела
 var _tool: Node3D
+var _anim: AnimationPlayer   # анимациите от модела (Idle, Walk, Work, Carry, Death), ако ги има
+var _anim_name := ""
+var _anim_swing := 0.0       # предишната стойност на _swing: нов удар = скок нагоре
+
+const ANIM_LOOPS := ["Idle", "Walk", "Work", "Carry"]
+const WORK_HIT := 0.4167     # секундата в Work, когато брадвата удря (кадър 10 от 20)
+const WALK_STRIDE := 2.8     # м/s, при които Walk върви с нормална скорост
 var _swing := 0.0
 var _working := false
 
@@ -108,9 +115,17 @@ func setup(data: Dictionary, p_team: int) -> void:
 		var inst := scene.instantiate()
 		_pivot.add_child(inst)
 		Data.paint_team(inst, TEAM_COLORS[team])
+		var players := inst.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty() and (players[0] as AnimationPlayer).has_animation("Idle"):
+			_anim = players[0]
+			for a in ANIM_LOOPS:
+				if _anim.has_animation(a):
+					_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			_play_anim("Idle")
 		# Брадвата на работника е отделен обект с начало в хвата (ос на замаха = X).
+		# С анимации тя е вързана за дланта и замахът идва от Work.
 		var axe := inst.find_child("Worker_Axe", true, false)
-		if axe is Node3D:
+		if axe is Node3D and _anim == null:
 			_tool = axe
 			_tool.rotation.x = 0.3
 		# Товар на гърба от модела (Worker_Load_Wood / Worker_Load_Gold), ако го има.
@@ -330,7 +345,7 @@ func _physics_process(delta: float) -> void:
 		_walk += delta * speed * 2.2
 	else:
 		_walk = 0.0
-	var bob := absf(sin(_walk)) * 0.07
+	var bob := absf(sin(_walk)) * 0.07 if _anim == null else 0.0   # анимацията си има стъпка
 	var hop := sin(_lunge * PI)
 	_pivot.position = Vector3(0, bob + hop * 0.05, -hop * 0.25)
 	_lunge = maxf(_lunge - delta * 3.0, 0.0)
@@ -342,8 +357,34 @@ func _physics_process(delta: float) -> void:
 			angle = -0.7 + 2.6 * _swing
 		_tool.rotation.x = lerp_angle(_tool.rotation.x, angle, minf(1.0, delta * 18.0))
 		_swing = maxf(_swing - delta * 2.2, 0.0)
+	elif _anim:
+		_update_anim()
+		_swing = maxf(_swing - delta * 2.2, 0.0)
 
 	_update_carry()
+
+
+func _play_anim(n: String, blend := 0.15) -> void:
+	if _anim_name != n and _anim.has_animation(n):
+		_anim_name = n
+		_anim.play(n, blend)
+
+
+func _update_anim() -> void:
+	var struck := _swing > _anim_swing   # току-що е ударил (сече, копае, строи или бие)
+	_anim_swing = _swing
+	if _moving:
+		_play_anim("Carry" if carry_amount > 0 else "Walk")
+		_anim.speed_scale = speed / WALK_STRIDE
+	elif _working or _swing > 0.0:
+		_play_anim("Work", 0.1)
+		if struck:
+			# Един замах за всеки удар: ударът в анимацията съвпада с вземането на ресурса.
+			_anim.speed_scale = _anim.current_animation_length / maxf(_cooldown, 0.3)
+			_anim.seek(WORK_HIT, true)
+	else:
+		_play_anim("Idle", 0.25)
+		_anim.speed_scale = 1.0
 
 
 func _update_carry() -> void:
@@ -509,6 +550,8 @@ func _strike() -> void:
 		attacked.emit(self, target)
 	else:
 		target.take_damage(Data.damage_to(target, attack_damage, false), self)
+		if _anim:
+			_swing = 1.0   # работник в бой: замахва с брадвата
 
 
 func take_damage(amount: float, from) -> void:
@@ -538,9 +581,14 @@ func _die() -> void:
 	_update_carry()
 	died.emit(self)
 	var tw := create_tween()
-	tw.tween_property(_pivot, "rotation:z", PI / 2.0, 0.45) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(_pivot, "position:y", 0.25, 0.45)
+	if _anim and _anim.has_animation("Death"):
+		_anim.speed_scale = 1.0
+		_play_anim("Death", 0.1)
+		tw.tween_interval(1.0)
+	else:
+		tw.tween_property(_pivot, "rotation:z", PI / 2.0, 0.45) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(_pivot, "position:y", 0.25, 0.45)
 	tw.tween_interval(4.0)
 	tw.tween_property(self, "position:y", -2.5, 2.0)
 	tw.tween_callback(queue_free)
