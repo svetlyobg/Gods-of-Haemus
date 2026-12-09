@@ -135,11 +135,106 @@ def frame_ortho_camera(root, azim_deg, elev_deg, fill_ratio=0.82, hide_names=())
     bpy.context.scene.camera = cam_obj
 
 
-def render_from_blend(blend_path, root_name, out_name, azim_deg, elev_deg, fill_ratio=0.82, hide_names=()):
+def add_barracks_icon_emblem(root):
+    """Add prominent crossed spears and a Thracian shield in front of the barracks for the 128x128 icon only."""
+    m_team = bpy.data.materials.get("Thr_Team") or make_mat("Thr_Team", ICON_TEAM_GOLD, rough=0.72, metal=0.10)
+    m_red  = make_mat("Thr_IconCrimson", (0.52, 0.035, 0.025, 1.0), rough=0.78, metal=0.0)
+    m_wood = bpy.data.materials.get("Thr_Wood") or make_mat("Thr_Wood", (0.1946, 0.0908, 0.0319, 1.0), rough=0.85, metal=0.0)
+    m_iron = bpy.data.materials.get("Thr_Iron") or make_mat("Thr_Iron", (0.34, 0.36, 0.39, 1.0), rough=0.35, metal=0.88)
+
+    bm = bmesh.new()
+
+    # Local coordinates centered at (0, 0, 0), will be placed in front-left of barracks facing camera
+    # Two long crossed spears (X-shape, bold thickness so they read at 128x128)
+    for sx in (-1.0, 1.0):
+        # Wooden shaft from bottom to near tip
+        p0 = (sx * -1.35, 0.14, 0.05)
+        p1 = (sx *  1.15, 0.14, 2.55)
+        add_seg(bm, p0, p1, 0.075, segs=6, mat_idx=2)
+        # Iron spearhead (faceted diamond/cone at tip)
+        d = (Vector(p1) - Vector(p0)).normalized()
+        tip_base = Vector(p1)
+        tip_mid = tip_base + d * 0.22
+        tip_end = tip_base + d * 0.72
+        quat = d.to_track_quat('Z', 'Y')
+        # Lower flare of spearhead
+        before = set(bm.faces)
+        bmesh.ops.create_cone(
+            bm, cap_ends=True, cap_tris=False, segments=4,
+            radius1=0.075, radius2=0.18, depth=0.22,
+            matrix=Matrix.Translation(0.5 * (tip_base + tip_mid)) @ quat.to_matrix().to_4x4(),
+        )
+        # Upper blade to sharp point
+        bmesh.ops.create_cone(
+            bm, cap_ends=True, cap_tris=False, segments=4,
+            radius1=0.18, radius2=0.008, depth=0.50,
+            matrix=Matrix.Translation(0.5 * (tip_mid + tip_end)) @ quat.to_matrix().to_4x4(),
+        )
+        for f in bm.faces:
+            if f not in before:
+                f.material_index = 3
+
+    # Prominent round/faceted Thracian war shield centered over the spear crossing
+    cz = 1.22
+    cy = -0.02
+    # Outer crimson rim (12-sided thick disc)
+    before = set(bm.faces)
+    mat_rim = Matrix.Translation((0.0, cy, cz)) @ Euler((math.radians(90), 0, 0), 'XYZ').to_matrix().to_4x4()
+    bmesh.ops.create_cone(
+        bm, cap_ends=True, cap_tris=False, segments=12,
+        radius1=0.98, radius2=0.98, depth=0.18, matrix=mat_rim,
+    )
+    for f in bm.faces:
+        if f not in before:
+            f.material_index = 1
+
+    # Golden Thr_Team shield face (slightly forward -Y)
+    before = set(bm.faces)
+    mat_face = Matrix.Translation((0.0, cy - 0.05, cz)) @ Euler((math.radians(90), 0, 0), 'XYZ').to_matrix().to_4x4()
+    bmesh.ops.create_cone(
+        bm, cap_ends=True, cap_tris=False, segments=12,
+        radius1=0.80, radius2=0.80, depth=0.14, matrix=mat_face,
+    )
+    for f in bm.faces:
+        if f not in before:
+            f.material_index = 0
+
+    # Raised iron shield boss (umbo) in center
+    before = set(bm.faces)
+    mat_boss = Matrix.Translation((0.0, cy - 0.16, cz)) @ Euler((math.radians(90), 0, 0), 'XYZ').to_matrix().to_4x4()
+    bmesh.ops.create_cone(
+        bm, cap_ends=True, cap_tris=False, segments=8,
+        radius1=0.26, radius2=0.10, depth=0.16, matrix=mat_boss,
+    )
+    for f in bm.faces:
+        if f not in before:
+            f.material_index = 3
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("Barracks_IconEmblem")
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = False
+
+    obj = bpy.data.objects.new("Barracks_IconEmblem", mesh)
+    for m in (m_team, m_red, m_wood, m_iron):
+        obj.data.materials.append(m)
+    # Place cleanly in front of the barracks (zero clipping with roof eave or dummy), angled toward 3/4 camera
+    obj.location = (-0.45, -3.35, 0.0)
+    obj.rotation_euler = (math.radians(-10), 0.0, math.radians(-18))
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = root
+    return obj
+
+
+def render_from_blend(blend_path, root_name, out_name, azim_deg, elev_deg, fill_ratio=0.82, hide_names=(), post_hook=None):
     bpy.ops.wm.open_mainfile(filepath=blend_path)
     setup_icon_render_settings()
     override_team_material()
     root = bpy.data.objects[root_name]
+    if post_hook is not None:
+        post_hook(root)
     clear_studio_lights_and_ground(root)
     frame_ortho_camera(root, azim_deg, elev_deg, fill_ratio=fill_ratio, hide_names=hide_names)
     bpy.context.scene.render.filepath = f"{ICON_OUT_DIR}/{out_name}.png"
@@ -335,6 +430,16 @@ def build_and_render_actions():
     bpy.ops.wm.save_as_mainfile(filepath=f"{ICON_ART_DIR}/actions.blend")
 
 
+def render_barracks_only():
+    os.makedirs(ICON_OUT_DIR, exist_ok=True)
+    render_from_blend(
+        f"{REPO}/art/buildings/barracks.blend",
+        "Barracks", "barracks",
+        azim_deg=-35.0, elev_deg=38.0, fill_ratio=0.82,
+        post_hook=add_barracks_icon_emblem,
+    )
+
+
 def main():
     os.makedirs(ICON_OUT_DIR, exist_ok=True)
     os.makedirs(ICON_ART_DIR, exist_ok=True)
@@ -342,18 +447,19 @@ def main():
 
     # 1. Buildings — consistent 3/4 top-down RTS angle (-35 deg azim, 38 deg elev)
     buildings = [
-        ("storehouse", "Storehouse", "storehouse"),
-        ("barracks",   "Barracks",   "barracks"),
-        ("shrine",     "Shrine",     "shrine"),
-        ("palisade",   "Palisade",   "wall"),
-        ("gate",       "Gate",       "gate"),
-        ("tower",      "Tower",      "tower"),
+        ("storehouse", "Storehouse", "storehouse", None),
+        ("barracks",   "Barracks",   "barracks",   add_barracks_icon_emblem),
+        ("shrine",     "Shrine",     "shrine",     None),
+        ("palisade",   "Palisade",   "wall",       None),
+        ("gate",       "Gate",       "gate",       None),
+        ("tower",      "Tower",      "tower",      None),
     ]
-    for blend_slug, root_name, out_name in buildings:
+    for blend_slug, root_name, out_name, hook in buildings:
         render_from_blend(
             f"{REPO}/art/buildings/{blend_slug}.blend",
             root_name, out_name,
             azim_deg=-35.0, elev_deg=38.0, fill_ratio=0.82,
+            post_hook=hook,
         )
 
     # 2. Units — consistent 3/4 top-down angle (-32 deg azim, 28 deg elev)
