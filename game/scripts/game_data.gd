@@ -44,7 +44,7 @@ const RES_SHORT := {"wood": "Д", "gold": "З"}
 # model "" = сива фигура от примитиви (още няма модел в Blender).
 const UNIT_TYPES := {
 	"worker": {
-		"name": "Работник", "model": "",
+		"name": "Работник", "model": "res://assets/units/worker.glb",
 		"hp": 40.0, "speed": 4.5, "range": 0.4, "damage": 3.0, "cooldown": 1.2,
 		"aggro": 0.0, "heal": 0.0, "ranged": false, "worker": true, "radius": 0.4, "bar": 2.0,
 		"cost": {"gold": 50}, "time": 10.0,

@@ -95,11 +95,19 @@ func setup(data: Dictionary, p_team: int) -> void:
 	_pivot = Node3D.new()
 	_pivot.rotation.y = PI
 	add_child(_pivot)
-	if data["model"] == "":
-		_build_worker_model()
+	var model: String = data["model"]
+	if model == "" or not ResourceLoader.exists(model):
+		if is_worker:
+			_build_worker_model()   # резервна сива фигура, ако .glb липсва
 	else:
-		var scene: PackedScene = load(data["model"])
-		_pivot.add_child(scene.instantiate())
+		var scene: PackedScene = load(model)
+		var inst := scene.instantiate()
+		_pivot.add_child(inst)
+		# Брадвата на работника е отделен обект с начало в хвата (ос на замаха = X).
+		var axe := inst.find_child("Worker_Axe", true, false)
+		if axe is Node3D:
+			_tool = axe
+			_tool.rotation.x = 0.3
 
 	if is_worker:
 		var bm := BoxMesh.new()
@@ -127,7 +135,7 @@ func _flat(color: Color) -> StandardMaterial3D:
 
 
 func _build_worker_model() -> void:
-	# Сива фигура: туника, глава и кирка. Истински модел ще има по-късно.
+	# Сива фигура (резервна, ако worker.glb липсва): туника, глава и брадва.
 	var body := MeshInstance3D.new()
 	var cm := CapsuleMesh.new()
 	cm.radius = 0.27
