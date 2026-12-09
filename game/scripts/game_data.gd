@@ -122,6 +122,28 @@ const WALL_DAMAGE_MELEE := 0.4
 const BUILD_MENU := ["storehouse", "barracks", "shrine", "wall", "gate", "tower"]
 
 
+# Материалът в моделите от Blender, който се боядисва в цвета на отбора.
+const TEAM_MATERIAL := "Thr_Team"
+static var _team_mats := {}
+
+
+static func paint_team(root: Node, color: Color) -> void:
+	# Сменя „Thr_Team“ с копие в цвета на отбора (едно копие на материал и цвят).
+	if root is MeshInstance3D and root.mesh != null:
+		var mi := root as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m is BaseMaterial3D and m.resource_name == TEAM_MATERIAL:
+				var key := "%d_%s" % [m.get_instance_id(), color.to_html()]
+				if not _team_mats.has(key):
+					var d: BaseMaterial3D = m.duplicate()
+					d.albedo_color = color
+					_team_mats[key] = d
+				mi.set_surface_override_material(i, _team_mats[key])
+	for c in root.get_children():
+		paint_team(c, color)
+
+
 static func damage_to(target, amount: float, ranged: bool) -> float:
 	# Щета след намалението по стените (за всичко друго е пълна).
 	if target.is_in_group("buildings") and target.kind in WALL_KINDS:

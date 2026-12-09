@@ -11,6 +11,7 @@ signal hurt(building)                # ударена: main показва из�
 const Data := preload("res://scripts/game_data.gd")
 const TEAM_COLORS := [Color(0.25, 0.55, 1.0), Color(0.95, 0.25, 0.2)]
 const MAX_QUEUE := 10
+const ARCHER_MODEL := "res://assets/units/archer.glb"
 const MODELS := {
 	"town": "res://assets/buildings/settlement.glb",
 	"storehouse": "res://assets/buildings/storehouse.glb",
@@ -138,6 +139,7 @@ func _build_model() -> bool:
 	# В Blender лицето е към -Y, т.е. към +Z в Godot: вратите гледат към камерата
 	# (камерата на играча гледа от юг, +Z). Затова моделът не се обръща.
 	_body.add_child(model)
+	Data.paint_team(model, TEAM_COLORS[team])
 	match kind:
 		"town":
 			for x in [-1.6, 1.6]:
@@ -307,6 +309,15 @@ func _build_archer(pos: Vector3) -> void:
 	var archer := Node3D.new()
 	archer.position = pos
 	add_child(archer)
+	archer.visible = false
+	_archers.append(archer)
+	if ResourceLoader.exists(ARCHER_MODEL):
+		# Моделът гледа към +Z (Blender -Y), а стрелецът се цели с -Z: обръщаме го.
+		var model: Node3D = (load(ARCHER_MODEL) as PackedScene).instantiate()
+		model.rotation.y = PI
+		archer.add_child(model)
+		Data.paint_team(model, TEAM_COLORS[team])
+		return
 	var body := MeshInstance3D.new()
 	var cm := CapsuleMesh.new()
 	cm.radius = 0.2
@@ -336,8 +347,6 @@ func _build_archer(pos: Vector3) -> void:
 	archer.add_child(cap)
 	_box(archer, Vector3(0.05, 1.0, 0.05), Vector3(0.08, 0.85, -0.32), Color("7a5532"))
 	_box(archer, Vector3(0.012, 0.95, 0.012), Vector3(0.08, 0.85, -0.2), Color("e8dcc0"))
-	archer.visible = false
-	_archers.append(archer)
 
 
 func _mat(color: Color) -> StandardMaterial3D:

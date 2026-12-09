@@ -106,6 +106,7 @@ func setup(data: Dictionary, p_team: int) -> void:
 		var scene: PackedScene = load(model)
 		var inst := scene.instantiate()
 		_pivot.add_child(inst)
+		Data.paint_team(inst, TEAM_COLORS[team])
 		# Брадвата на работника е отделен обект с начало в хвата (ос на замаха = X).
 		var axe := inst.find_child("Worker_Axe", true, false)
 		if axe is Node3D:
