@@ -28,13 +28,16 @@
 - **Дизайн документ:** [`docs/ideas.md`](docs/ideas.md). В него са цивилизациите (траки, прабългари, славяни, Византия), боговете, фолклорните същества, божествените сили и обхватът на играта.
 - **Три тракийски единици** в [`art/units/thracians`](art/units/thracians): пелтаст, конник и орфически певец. Всяка има `.blend`, `.glb` и рендери. Всеки модел е около 1000–1450 триъгълника и е без скелет.
 - **Сив прототип в Godot** в [`game/`](game):
-  - две тракийски армии на една карта;
+  - две тракийски селища на една карта;
+  - работници, които събират дърво и злато и строят склад, казарма, светилище, палисада с порта и стрелкови кули;
+  - обучение на единици от сградите, с опашка и сборен пункт;
   - избиране с клик или правоъгълник, движение в строй и атака;
   - пелтастите хвърлят дротици, конниците бият отблизо, а певците лекуват;
-  - прост вражески AI, който напада след 60 секунди.
+  - вражески AI, който също събира, строи и напада на вълни след 20-тата минута, с обратно броене и известия;
+  - Губи този, чието Селище бъде разрушено.
 - **Снимки за вдъхновение** в [`reference/images`](reference/images): Перперикон, Родопите, Татул, Мадара, Плиска, славянски и прабългарски богове.
 
-Ресурси, строене и анимации още няма.
+Работникът и сградите засега са сиви фигури. Анимации и истинско търсене на път още няма.
 
 ### Изисквания
 
@@ -51,7 +54,12 @@
 | Действие | Как |
 |---|---|
 | Избор | ляв клик или влачене. Shift добавя към избраните |
-| Цялата армия | Ctrl+A |
+| Цялата армия (без работниците) | Ctrl+A |
+| Следващ свободен работник | `.` (точка) |
+| Събиране | десен клик с работници по дърво или златна жила |
+| Строене | избери работник, натисни бутон долу и постави сградата с ляв клик |
+| Обучение | избери сграда и натисни бутона за единицата долу |
+| Сборен пункт | избери сграда и цъкни с десен бутон |
 | Движение | десен клик по земята |
 | Атака | десен клик по враг |
 | Певецът да следва воин | десен клик на свой воин |
@@ -82,13 +90,16 @@ A real-time strategy (RTS) game based on Thracian, Proto-Bulgarian and Slavic hi
 - **Design document:** [`docs/ideas.md`](docs/ideas.md), in Bulgarian. It covers the civilizations (Thracians, Proto-Bulgarians, Slavs, Byzantium), the gods, the folklore creatures, the divine powers and the game's scope.
 - **Three Thracian units** in [`art/units/thracians`](art/units/thracians): a peltast, a horseman and an Orphic singer. Each one has a `.blend` file, a `.glb` file and renders. Each model is about 1,000–1,450 triangles and has no rig.
 - **Greybox prototype in Godot** in [`game/`](game):
-  - two Thracian armies on one map;
+  - two Thracian settlements on one map;
+  - workers who gather wood and gold and build a storehouse, barracks, shrine, palisade with a gate and archer towers;
+  - unit training in buildings, with a queue and a rally point;
   - click or box selection, formation moves and attacks;
   - peltasts throw javelins, horsemen fight in melee and singers heal;
-  - a simple enemy AI that attacks after 60 seconds.
+  - an enemy AI that also gathers, builds and attacks in waves after the 20th minute, with a countdown and alerts;
+  - The side whose Settlement is destroyed loses.
 - **Reference photos** in [`reference/images`](reference/images): Perperikon, the Rhodopes, Tatul, Madara, Pliska, and Slavic and Proto-Bulgarian gods.
 
-There are no resources, buildings or animations yet.
+The worker and the buildings are still grey placeholder shapes. There are no animations or real pathfinding yet.
 
 ### Requirements
 
@@ -105,7 +116,12 @@ There are no resources, buildings or animations yet.
 | Action | How |
 |---|---|
 | Select | Left-click or drag. Shift adds to the selection |
-| Whole army | Ctrl+A |
+| Whole army (no workers) | Ctrl+A |
+| Next idle worker | `.` (period) |
+| Gather | Right-click a tree or gold vein with workers selected |
+| Build | Select a worker, press a button at the bottom and place the building with a left-click |
+| Train | Select a building and press the unit's button at the bottom |
+| Rally point | Select a building and right-click |
 | Move | Right-click the ground |
 | Attack | Right-click an enemy |
 | Singer follows a warrior | Right-click one of your warriors |

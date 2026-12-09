@@ -2,12 +2,12 @@ extends Camera3D
 ## RTS камера: WASD / стрелки / край на екрана – местене,
 ## Q / E – въртене, колелце – приближаване.
 
-const PITCH := deg_to_rad(55.0)
+const PITCH := deg_to_rad(45.0)
 const BOUNDS := 45.0
 const EDGE := 8.0
 
 var focus := Vector3(0, 0, 16)
-var dist := 32.0
+var dist := 30.0
 var yaw := 0.0
 
 
