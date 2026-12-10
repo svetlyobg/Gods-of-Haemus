@@ -46,8 +46,10 @@
 
   | Собственик | Област | Не пипа |
   |---|---|---|
-  | Antigravity | модели в Blender: сгради (`art/buildings/`, `game/assets/buildings/`), работник (`art/units/thracians/worker.*`, `game/assets/units/worker.glb`), природа — дървета, пън, златна жила, камъни (`art/nature/`, `game/assets/nature/`) | `game/scripts/` |
+  | Antigravity | модели в Blender: сгради (`art/buildings/`, `game/assets/buildings/`), работник (`art/units/thracians/worker.*`, `game/assets/units/worker.glb`), природа — дървета, пън, златна жила, камъни (`art/nature/`, `game/assets/nature/`); модели за строеж (основа/скеле, `scaffold.glb` или `<сграда>_construction.glb`) и руини (`ruins_small.glb`, `ruins_large.glb`) в `game/assets/buildings/`; звуците (`game/assets/sounds/`, имената са в README.md там) | `game/scripts/` |
   | Claude | целият код в `game/scripts/`, включително вкарването на моделите на сградите в `building.gd` | `art/buildings/` |
+
+  Задачи за Antigravity (2026-12-10): 1) модели за строеж — сега недовършената сграда е само сплескан модел (`building.gd`, `_update_construction`); 2) руини, които остават при паднала сграда; 3) звуковите файлове (CC0, проверка със `sfx_test.gd`); 4) по желание `Thr_Team` на палисадата и стълба. Вкарването им в кода прави Claude.
 
   Изисквания към моделите на сградите: същите правила като за единиците (вж. „Blender“). Размерът трябва да съвпада с отпечатъка на сградата в `game_data.gd`. Портата има две отделни крила с ос в пантата. Палисадата е едно парче с ясна дължина по една ос (играта я разтяга).
 
