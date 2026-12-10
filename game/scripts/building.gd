@@ -23,6 +23,21 @@ const MODELS := {
 	"post": "res://assets/buildings/post.glb",
 	"gate": "res://assets/buildings/gate.glb",
 }
+# Скеле по време на строеж: [път, страна на квадрата в модела, м]. Ако файлът липсва,
+# се взима следващият в списъка и се мащабира по X/Z до отпечатъка. Без скеле = само сплескване.
+const SCAFFOLDS := {
+	"town": [["res://assets/buildings/scaffold_6.glb", 6.0]],
+	"barracks": [["res://assets/buildings/scaffold_5.glb", 5.0], ["res://assets/buildings/scaffold_4_5.glb", 4.5]],
+	"shrine": [["res://assets/buildings/scaffold_4_5.glb", 4.5], ["res://assets/buildings/scaffold_5.glb", 5.0]],
+	"storehouse": [["res://assets/buildings/scaffold_3.glb", 3.0]],
+	"tower": [["res://assets/buildings/scaffold_tower.glb", 2.6], ["res://assets/buildings/scaffold_3.glb", 3.0]],
+}
+# Руини при разрушаване (стените нямат): [път, страна в модела, м].
+const RUINS_SMALL := ["res://assets/buildings/ruins_small.glb", 3.0]
+const RUINS_LARGE := ["res://assets/buildings/ruins_large.glb", 6.0]
+const RUINS_KINDS := {"storehouse": RUINS_SMALL, "tower": RUINS_SMALL,
+	"barracks": RUINS_LARGE, "shrine": RUINS_LARGE, "town": RUINS_LARGE}
+const RUINS_LIFETIME := 90.0  # после руините потъват в земята
 
 var team := 0
 var kind := ""
@@ -62,6 +77,7 @@ var train_elapsed := 0.0
 var rally_point = null      # Vector3 или ресурс (за работниците)
 
 var _body: Node3D
+var _scaffold: Node3D       # скелето (null, ако го няма или сградата е готова)
 var _flag: Node3D
 var _sel_ring: MeshInstance3D
 var _static: StaticBody3D
@@ -123,7 +139,21 @@ func setup(data: Dictionary, p_team: int, built: bool) -> void:
 		hp = max_hp
 	else:
 		hp = max_hp * 0.1
+		_scaffold = _load_scaled(SCAFFOLDS.get(kind, []))
+		if _scaffold:
+			add_child(_scaffold)
 	_update_construction()
+
+
+func _load_scaled(options: Array) -> Node3D:
+	# Първият наличен модел от [[път, страна], ...], мащабиран по X/Z до size.
+	for opt in options:
+		if ResourceLoader.exists(opt[0]):
+			var n: Node3D = (load(opt[0]) as PackedScene).instantiate()
+			var s: float = size / float(opt[1])
+			n.scale = Vector3(s, 1.0, s)
+			return n
+	return null
 
 
 func _build_visual() -> void:
@@ -396,6 +426,9 @@ func _ring(r_in: float, r_out: float, color: Color) -> MeshInstance3D:
 
 func _update_construction() -> void:
 	_body.scale = Vector3(1, lerpf(0.12, 1.0, progress), 1)
+	if complete and _scaffold:
+		_scaffold.queue_free()
+		_scaffold = null
 	_flag.visible = complete
 	if not complete:
 		for a in _archers:
@@ -422,7 +455,7 @@ func set_locked(v: bool) -> void:
 
 
 func _outline_roots() -> Array:
-	return [_body, _flag]
+	return [_body, _flag, _scaffold] if _scaffold else [_body, _flag]
 
 
 func set_outline(mat) -> void:
@@ -613,6 +646,25 @@ func _die() -> void:
 	_static.queue_free()
 	set_selected(false)
 	died.emit(self)
+	_leave_ruins()
 	var tw := create_tween()
 	tw.tween_property(self, "position:y", -height - 0.5, 2.5)
 	tw.tween_callback(queue_free)
+
+
+func _leave_ruins() -> void:
+	# Руините са само украса (не пречат на пътя и строежа) и остават RUINS_LIFETIME s.
+	if not RUINS_KINDS.has(kind) or not get_parent():
+		return
+	var ruins := _load_scaled([RUINS_KINDS[kind]])
+	if not ruins:
+		return
+	ruins.name = "Ruins_" + kind
+	ruins.position = position + Vector3(0, -1.2, 0)
+	ruins.rotation = rotation
+	get_parent().add_child(ruins)
+	var tw := ruins.create_tween()
+	tw.tween_property(ruins, "position:y", position.y, 2.0).set_delay(0.5)
+	tw.tween_interval(RUINS_LIFETIME)
+	tw.tween_property(ruins, "position:y", position.y - 1.5, 4.0)
+	tw.tween_callback(ruins.queue_free)
