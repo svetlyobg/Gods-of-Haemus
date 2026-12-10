@@ -1,7 +1,8 @@
 extends SceneTree
 # Проба на звуците: дали всяко събитие пуска своето празно място.
 # Пуска се: Godot --path game --resolution 1280x720 -s res://tools/sfx_test.gd
-# Не иска звукови файлове: слага кратки тонове от код. Накрая печата FAILS <брой>.
+# Не иска звукови файлове: маха заредените и слага кратки тонове от код. Ако файлове има,
+# проверява и дали са за всяко място. Накрая печата FAILS <брой>.
 var m
 var fails := 0
 
@@ -43,7 +44,16 @@ func _initialize():
 	await process_frame
 	m = current_scene
 	print("files: ", m.sfx._streams.keys())
-	# Тонове само за част от местата: останалите трябва да паднат на резервното.
+	# Ако има истински файлове, трябва да са за всички места.
+	if not m.sfx._streams.is_empty():
+		var missing := []
+		for s in m.sfx.SLOTS:
+			if not m.sfx._streams.has(s):
+				missing.append(s)
+		check("files for every slot", missing.is_empty(), "missing %s" % [missing])
+	# Пробата не зависи от файловете: махаме ги и слагаме тонове само за част от местата,
+	# останалите трябва да паднат на резервното.
+	m.sfx._streams.clear()
 	var hz := 300.0
 	for s in ["chop", "javelin", "arrow", "building_done", "wave"]:
 		m.sfx._streams[s] = [tone(hz)]

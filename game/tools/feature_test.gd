@@ -149,9 +149,9 @@ func phase_a() -> void:
 	m._toggle_gate()
 	check("gate unlocked", not gate.locked and gate.passable_team == 0)
 
-	# --- 4. Ръчна порта върху палисада от 3 парчета (без автоматична порта).
-	var a2 := Vector3(-10, 0, 10)
-	var e2 := Vector3(-4, 0, 10)
+	# --- 4. Ръчна порта върху палисада от 3 парчета (без автоматична порта). На z = 13: на z = 10 вече е реката.
+	var a2 := Vector3(-10, 0, 13)
+	var e2 := Vector3(-4, 0, 13)
 	m.start_placing("wall")
 	await mouse_to(a2)
 	await mouse_btn(a2, true)
@@ -160,27 +160,27 @@ func phase_a() -> void:
 	await process_frame
 	var w2 := []
 	for b in of_kind("wall"):
-		if absf(b.global_position.z - 10.0) < 0.5:
+		if absf(b.global_position.z - 13.0) < 0.5:
 			w2.append(b)
 			b.add_build(1000.0)
 	check("short wall: 3 pieces, no gate", w2.size() == 3 and of_kind("gate").size() == 1, "walls %d gates %d" % [w2.size(), of_kind("gate").size()])
 	await process_frame
 	m.start_placing("gate")
-	var gp := Vector3(-8.2, 0, 10)
+	var gp := Vector3(-8.2, 0, 13)
 	await mouse_to(gp)
 	await mouse_btn(gp, true)
 	await mouse_btn(gp, false)
 	await create_timer(0.2).timeout
 	var w2b := 0
 	for b in of_kind("wall"):
-		if absf(b.global_position.z - 10.0) < 0.5:
+		if absf(b.global_position.z - 13.0) < 0.5:
 			w2b += 1
 	var g2 := of_kind("gate")
 	check("manual gate replaced 2 pieces", g2.size() == 2 and w2b == 1, "gates %d walls left %d" % [g2.size(), w2b])
 
-	# --- 5. Ctrl при чертане: без порта.
-	var a3 := Vector3(-10, 0, 4)
-	var e3 := Vector3(2, 0, 4)
+	# --- 5. Ctrl при чертане: без порта. На z = 24: на z = 4 са реката и скалите.
+	var a3 := Vector3(-10, 0, 24)
+	var e3 := Vector3(2, 0, 24)
 	m.start_placing("wall")
 	await mouse_to(a3)
 	await mouse_btn(a3, true)
@@ -199,7 +199,7 @@ func phase_a() -> void:
 	var w3 := 0
 	var g3 := 0
 	for b in m.team_buildings(0):
-		if absf(b.global_position.z - 4.0) < 0.5:
+		if absf(b.global_position.z - 24.0) < 0.5:
 			if b.kind == "wall": w3 += 1
 			if b.kind == "gate": g3 += 1
 	check("ctrl: 6 pieces, no gate", w3 == 6 and g3 == 0, "walls %d gates %d" % [w3, g3])
