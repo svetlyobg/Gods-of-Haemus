@@ -93,14 +93,15 @@ func _initialize():
 	check("worker chop", await wait_for("chop", t0, 25.0))
 
 	# Сграда готова.
-	t0 = now()
+	# Сравнява се с последното пускане, не с часовника: двете сгради стават в една и съща ms.
+	var before := played("building_done")
 	var sh = m.place_building("storehouse", 0, Vector3(10, 0, 18), false)
 	sh.add_build(1.0e6)
-	check("building_done", played("building_done") > t0)
-	t0 = now()
+	check("building_done", played("building_done") != before)
+	m.sfx._last.erase("building_done")
 	var esh = m.place_building("storehouse", 1, Vector3(10, 0, -18), false)
 	esh.add_build(1.0e6)
-	check("enemy building silent", played("building_done") < t0)
+	check("enemy building silent", not m.sfx._last.has("building_done"))
 
 	# Кула: стрела.
 	var tower = m.place_building("tower", 0, Vector3(0, 0, 12), true)
