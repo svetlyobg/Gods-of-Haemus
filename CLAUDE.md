@@ -62,11 +62,12 @@ art/nature/            .blend и рендери (`renders/`) на природа
 art/units/thracians/   .blend, .glb и рендери на единиците (пелтаст, конник, певец, работник, стрелец)
 docs/ideas.md          дизайн документ
 game/                  Godot проект (project.godot, scenes/main.tscn)
-game/assets/buildings/ експортирани .glb модели на сградите (Селище, Склад, Казарма, Светилище, Кула, Палисада, Стълб, Порта), скелета за строеж (`scaffold_*`) и руини (`ruins_*`)
+game/assets/buildings/ експортирани .glb модели на сградите (Селище, Склад, Казарма, Светилище, Кула, Палисада, Стълб, Порта), скелета за строеж (`scaffold_*`), руини (`ruins_*`) и знаме за сборен пункт (`rally_flag.glb`)
 game/assets/icons/     128×128 прозрачни PNG икони за бутоните долу (сгради, единици, действия)
+game/assets/music/     фонова родопска/тракийска музика (`music_1.ogg`, `music_2.ogg`, стерео 44,1 kHz, безшевен цикъл, CC0 1.0) и `README.md`
 game/assets/nature/    експортирани .glb модели на природата (смърч, бял бор, бук, пън, златна жила, 3 камъка, родопски набор)
-game/assets/sounds/    21 моно `.ogg` звука (CC0 1.0): `chop`, `pick`, `build`, `javelin`, `arrow`, `building_done`, `wave`, `wave_warning` (с варианти `_2`, `_3`); източници и описание в `README.md` там
-game/assets/units/     копия на .glb от art/ (при промяна на модел експортирай и тук)
+game/assets/sounds/    41 моно `.ogg` звука (CC0 1.0): `chop`, `pick`, `build`, `javelin`, `arrow`, `building_done`, `wave`, `wave_warning`, `collapse`, `melee`, `death`, `gate`, `click`, `ack` (с варианти `_2`…`_5`); източници и описание в `README.md` там
+game/assets/units/     копия на .glb от art/ — единици (`worker`, `peltast`, `horseman`, `singer`, `archer`) и снаряди (`javelin.glb`, `arrow.glb`)
 game/tools/            помощни скриптове: `screenshot.gd` (снимка за README), `inspect_glb.gd` (дърво и размери на .glb; без аргументи сградите, иначе дадените `res://` пътища), `feature_test.gd` (автоматична проба на палисадата, портата, Delete, стрелците и трудността), `sfx_test.gd` (дали всяко събитие пуска своя звук; маха заредените файлове и слага тонове, а ако файлове има, проверява, че са за всяко място), `terrain_test.gd` (мост, брод, заповед към водата, строеж в реката и скалите, път на врага), `build_fx_test.gd` (скеле и руини: работи с и без моделите, мащаб, стена и Delete без руини)
 game/scripts/          целият код на играта
 reference/images/      снимки за вдъхновение
@@ -128,7 +129,12 @@ reference/images/      снимки за вдъхновение
 - Модели за руини (2026-12-10, `art/buildings/ruins_*.blend`, `game/assets/buildings/ruins_*.glb`, рендери в `art/buildings/renders/`; без `Thr_Team`, обекти `Ruins_Ash`, `Ruins_Stones`, `Ruins_Timber`, начало в центъра на земята):
   - `ruins_small.glb` (Склад/Кула): 2,56 × 2,38 × 0,85 м, 338 триъг.
   - `ruins_large.glb` (Казарма/Светилище/Селище): 4,51 × 4,45 × 0,88 м, 462 триъг.
-- Звуци (2026-12-10, `game/assets/sounds/*.ogg`, 21 моно 44,1 kHz Vorbis файла, собствено производство / CC0 1.0, описани в `game/assets/sounds/README.md`, импортирани в Godot): `chop` (×3), `pick` (×3), `build` (×3), `javelin` (×3), `arrow` (×3), `building_done` (×2), `wave` (×2, ~2,4 s), `wave_warning` (×2, по-тих далечен рог ~2,3 s). В `sfx_test.gd` се зареждат всички 8 слота без грешки; `sfx_test.gd` вече не зависи от файловете и минава.
+- Звуци (2026-12-10, `game/assets/sounds/*.ogg`, 41 моно 44,1 kHz Vorbis файла, собствено производство / CC0 1.0, описани в `game/assets/sounds/README.md`, импортирани в Godot): `chop` (×3), `pick` (×3), `build` (×3), `javelin` (×3), `arrow` (×3), `building_done` (×2), `wave` (×2, ~2,4 s), `wave_warning` (×2, по-тих далечен рог ~2,3 s), `collapse` (×3, 1,85–2,20 s), `melee` (×3, 0,31 s), `death` (×3, 0,56–0,64 s), `gate` (×3, 1,02 s), `click` (×3, 0,095 s), `ack` (×5, 0,28–0,34 s). Пробата `sfx_test.gd` минава (`FAILS 0`).
+- Фонова музика (2026-12-10, `game/assets/music/*.ogg`, стерео 44,1 kHz Vorbis, тихо мастерирани с безшевен цикъл, собствено производство / CC0 1.0, `game/assets/music/README.md`, импортирани в Godot): `music_1.ogg` („Родопски здрач“, ре дорийски, бурдон от каба гайда, кавал, лира, тих тъпан, 1:52 / 112 s) и `music_2.ogg` („Светилище в Хемус“, бавен 7/8, бурдон, лира, далечен кавал, 1:45 / 105 s).
+- Модели на снаряди (2026-12-10, `art/units/thracians/{javelin,arrow}.blend`, рендери в `art/units/thracians/renders/`, експорт в `game/assets/units/` и `art/units/thracians/`, статични, без `Thr_Team`, начало в средата на дължината, връх към +Y в Blender / −Z в Godot за `look_at`, импортирани в Godot):
+  - `javelin.glb` (обект `Javelin`): `0,072 × 0,038 × 1,10 м` (ратище ~0,035 м, кожена примка, железен лист-връх), **58 триъг.**
+  - `arrow.glb` (обект `Arrow`): `0,071 × 0,062 × 0,75 м` (ратище ~0,02 м, тъмен железен връх, 3 пера), **37 триъг.**
+- Знаме за сборен пункт (2026-12-10, `art/buildings/rally_flag.blend`, рендер `art/buildings/renders/rally_flag.png`, експорт `game/assets/buildings/rally_flag.glb`, импортирано в Godot): `0,71 × 0,13 × 2,00 м` (отпечатък под 0,8 × 0,8 м), начало на земята в основата на пилона, общо **108 триъг.**, два обекта под `Rally_Flag`: `Flag_Pole` (64 триъг., дървен пилон с бронзов връх на копие) и `Flag_Cloth` (44 триъг., `Thr_Team` `#d0d0d0`, локално начало на прикачването `(0, 1.66, 0)` в Godot за клатене от кода).
 - Модели природа (родопска гора), вкарани в играта (`main._nature`, видът дърво и камък се избира по позицията; ако .glb липсва, се рисува с код): `tree_spruce.glb`, `tree_pine.glb`, `tree_beech.glb` (отделни `Tree_Trunk` и `Tree_Crown`), `tree_stump.glb`, `gold_mine.glb` (отделни `Gold_Nugget_1`…`Gold_Nugget_6`), `rock_1.glb`, `rock_2.glb`, `rock_3.glb`.
 - Модулен набор родопска природа (`art/nature/*.blend`, `game/assets/nature/*.glb`, общ лист `art/nature/renders/rhodope_all.png`, готови за картата по Родопите):
 
