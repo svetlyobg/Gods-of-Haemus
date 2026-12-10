@@ -62,10 +62,10 @@ art/nature/            .blend и рендери (`renders/`) на природа
 art/units/thracians/   .blend, .glb и рендери на единиците (пелтаст, конник, певец, работник, стрелец)
 docs/ideas.md          дизайн документ
 game/                  Godot проект (project.godot, scenes/main.tscn)
-game/assets/buildings/ експортирани .glb модели на сградите (Селище, Склад, Казарма, Светилище, Кула, Палисада, Стълб, Порта)
+game/assets/buildings/ експортирани .glb модели на сградите (Селище, Склад, Казарма, Светилище, Кула, Палисада, Стълб, Порта), скелета за строеж (`scaffold_*`) и руини (`ruins_*`)
 game/assets/icons/     128×128 прозрачни PNG икони за бутоните долу (сгради, единици, действия)
-game/assets/nature/    експортирани .glb модели на природата (смърч, бял бор, бук, пън, златна жила, 3 камъка)
-game/assets/sounds/    звуци (засега празно): `chop`, `pick`, `build`, `javelin`, `arrow`, `building_done`, `wave`, `wave_warning` (.ogg/.wav/.mp3, варианти `_2`, `_3`); описание в README.md там
+game/assets/nature/    експортирани .glb модели на природата (смърч, бял бор, бук, пън, златна жила, 3 камъка, родопски набор)
+game/assets/sounds/    21 моно `.ogg` звука (CC0 1.0): `chop`, `pick`, `build`, `javelin`, `arrow`, `building_done`, `wave`, `wave_warning` (с варианти `_2`, `_3`); източници и описание в `README.md` там
 game/assets/units/     копия на .glb от art/ (при промяна на модел експортирай и тук)
 game/tools/            помощни скриптове: `screenshot.gd` (снимка за README), `inspect_glb.gd` (дърво и размери на .glb; без аргументи сградите, иначе дадените `res://` пътища), `feature_test.gd` (автоматична проба на палисадата, портата, Delete, стрелците и трудността), `sfx_test.gd` (дали всяко събитие пуска своя звук; маха заредените файлове и слага тонове, а ако файлове има, проверява, че са за всяко място), `terrain_test.gd` (мост, брод, заповед към водата, строеж в реката и скалите, път на врага), `build_fx_test.gd` (скеле и руини: работи с и без моделите, мащаб, стена и Delete без руини)
 game/scripts/          целият код на играта
@@ -118,7 +118,17 @@ reference/images/      снимки за вдъхновение
 
 Готово:
 - Модели единици: пелтаст, конник, орфически певец, работник, стрелец (`archer.glb`, вкаран на кулите и пред Селището; отделен лък `Archer_Bow` с хват в лявата ръка на `(+0.20, 1.24, 0.36)` в Godot). Всички единици и 6-те сгради (без палисадата и стълба) имат материал **`Thr_Team`** (`#d0d0d0`) за оцветяване по отбор в играта. **Всички 5 единици** (`worker`, `peltast`, `horseman`, `singer`, `archer`) вече имат скелет (изпечени FK ключови кадри на 24 fps, твърдо вързване по части, bone-parent за оръжия/щит/лира/лък/товари) и готови действия в `.glb` (вж. раздел „Blender (MCP)“ за точните имена и кадри на удар/пускане). Анимациите на всички са вкарани в играта и проверени със снимки и по кадъра на удара (2026-12-10).
-- Модели сгради (траки), вкарани в играта (`building.gd`, `MODELS`; ако .glb липсва, остава сивата кутия): Селище (`settlement.glb`), Склад (`storehouse.glb`), Казарма (`barracks.glb`), Светилище (`shrine.glb`), Кула (`tower.glb`), Палисада (`palisade.glb`), Стълб (`post.glb`), Двойна порта (`gate.glb` с отделни крила `GateLeaf_L` и `GateLeaf_R`).
+- Модели сгради (траки), вкарани в играта (`building.gd`, `MODELS`; ако .glb липсва, остава сивата кутия): Селище (`settlement.glb`), Склад (`storehouse.glb`), Казарма (`barracks.glb`), Светилище (`shrine.glb`), Кула (`tower.glb`), Палисада (`palisade.glb`, вече с `Thr_Team` лента `Palisade_TeamBand`, 2,00 × 0,42 × 2,18 м, 580 триъг.), Стълб (`post.glb`, вече с `Thr_Team` превръзка и флагче `Post_TeamBanner`, 0,66 × 0,66 × 2,68 м, 192 триъг.), Двойна порта (`gate.glb` с отделни крила `GateLeaf_L` и `GateLeaf_R`).
+- Модели за строеж (скелета, 2026-12-10, `art/buildings/scaffold_*.blend`, `game/assets/buildings/scaffold_*.glb`, рендери в `art/buildings/renders/`; без `Thr_Team`, начало в центъра на земята, всеки има точно два обекта `Scaffold_Base` (основа + трупи/дъски) и `Scaffold` (скеле + стълба, за скриване при завършване)):
+  - `scaffold_3.glb` (Склад): 2,98 × 2,98 × 1,60 м, 704 триъг.
+  - `scaffold_4_5.glb` (Светилище): 4,47 × 4,47 × 2,00 м, 852 триъг.
+  - `scaffold_5.glb` (Казарма): 4,97 × 4,97 × 2,15 м, 864 триъг.
+  - `scaffold_6.glb` (Селище): 5,97 × 5,97 × 2,65 м, 1020 триъг.
+  - `scaffold_tower.glb` (Кула, 2 нива): 2,58 × 2,58 × 3,90 м, 852 триъг.
+- Модели за руини (2026-12-10, `art/buildings/ruins_*.blend`, `game/assets/buildings/ruins_*.glb`, рендери в `art/buildings/renders/`; без `Thr_Team`, обекти `Ruins_Ash`, `Ruins_Stones`, `Ruins_Timber`, начало в центъра на земята):
+  - `ruins_small.glb` (Склад/Кула): 2,56 × 2,38 × 0,85 м, 338 триъг.
+  - `ruins_large.glb` (Казарма/Светилище/Селище): 4,51 × 4,45 × 0,88 м, 462 триъг.
+- Звуци (2026-12-10, `game/assets/sounds/*.ogg`, 21 моно 44,1 kHz Vorbis файла, собствено производство / CC0 1.0, описани в `game/assets/sounds/README.md`, импортирани в Godot): `chop` (×3), `pick` (×3), `build` (×3), `javelin` (×3), `arrow` (×3), `building_done` (×2), `wave` (×2, ~2,4 s), `wave_warning` (×2, по-тих далечен рог ~2,3 s). В `sfx_test.gd` се зареждат всички 8 слота без грешки; `sfx_test.gd` вече не зависи от файловете и минава.
 - Модели природа (родопска гора), вкарани в играта (`main._nature`, видът дърво и камък се избира по позицията; ако .glb липсва, се рисува с код): `tree_spruce.glb`, `tree_pine.glb`, `tree_beech.glb` (отделни `Tree_Trunk` и `Tree_Crown`), `tree_stump.glb`, `gold_mine.glb` (отделни `Gold_Nugget_1`…`Gold_Nugget_6`), `rock_1.glb`, `rock_2.glb`, `rock_3.glb`.
 - Модулен набор родопска природа (`art/nature/*.blend`, `game/assets/nature/*.glb`, общ лист `art/nature/renders/rhodope_all.png`, готови за картата по Родопите):
 
