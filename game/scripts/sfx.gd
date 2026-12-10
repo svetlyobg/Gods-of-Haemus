@@ -16,7 +16,18 @@ const SLOTS := {
 	"building_done": "",       # твоя сграда е готова
 	"wave": "",                # врагът тръгна на вълна
 	"wave_warning": "wave",    # 60 s преди вълната
+	"collapse": "",            # сграда пада (руини)
+	"melee": "",               # удар в близък бой (не работник)
+	"death": "",               # единица умира
+	"gate": "",                # портата се отваря
+	"click": "",               # бутон долу
+	"ack": "",                 # заповед към твоите единици
 }
+
+# Фонова музика: res://assets/music/music_1.ogg, music_2.ogg… свирят една след друга.
+# M я спира и пуска (пази се в Engine meta „music_off“, т.е. и след F1/F2/F3).
+const MUSIC_DIR := "res://assets/music/"
+const MUSIC_DB := -10.0
 
 const HEAR_DIST := 45.0        # по-далеч от центъра на екрана не се чува
 const MAX_VOICES := 4          # еднакви звуци наведнъж
@@ -28,6 +39,9 @@ var _streams := {}             # име -> Array[AudioStream]
 var _last := {}                # име -> време на последното пускане
 var _playing := {}             # име -> брой пуснати сега
 var _players: Array[AudioStreamPlayer] = []
+var music: AudioStreamPlayer
+var _tracks: Array = []
+var _track := -1
 
 
 func _ready() -> void:
@@ -37,6 +51,48 @@ func _ready() -> void:
 		p.finished.connect(_on_finished.bind(p))
 		add_child(p)
 		_players.append(p)
+	_load_music()
+
+
+func _load_music() -> void:
+	var d := DirAccess.open(MUSIC_DIR)
+	if d:
+		var files := []
+		for raw in d.get_files():
+			var f: String = raw.trim_suffix(".import").trim_suffix(".remap")
+			if f.get_extension().to_lower() in EXTS and not f in files:
+				files.append(f)
+		files.sort()
+		for f in files:
+			var s = load(MUSIC_DIR + f)
+			if s is AudioStream:
+				_tracks.append(s)
+	music = AudioStreamPlayer.new()
+	music.volume_db = MUSIC_DB
+	music.finished.connect(_next_track)
+	add_child(music)
+	if not music_off():
+		_next_track()
+
+
+func music_off() -> bool:
+	return bool(Engine.get_meta("music_off", false))
+
+
+func toggle_music() -> void:
+	Engine.set_meta("music_off", not music_off())
+	if music_off():
+		music.stop()
+	else:
+		_next_track()
+
+
+func _next_track() -> void:
+	if _tracks.is_empty() or music_off():
+		return
+	_track = (_track + 1) % _tracks.size()
+	music.stream = _tracks[_track]
+	music.play()
 
 
 func _load() -> void:

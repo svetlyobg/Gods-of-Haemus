@@ -590,8 +590,7 @@ func _strike() -> void:
 		attacked.emit(self, target)
 	else:
 		target.take_damage(Data.damage_to(target, attack_damage, false), self)
-		if is_worker:
-			_sound("chop")
+		_sound("chop" if is_worker else "melee")
 
 
 func _sound(slot: String) -> void:
@@ -626,6 +625,7 @@ func _die() -> void:
 	_team_ring.visible = false
 	_update_carry()
 	died.emit(self)
+	_sound("death")
 	var tw := create_tween()
 	if _anim and _anim.has_animation("Death"):
 		_anim.speed_scale = 1.0

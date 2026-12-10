@@ -2,7 +2,8 @@ extends SceneTree
 # Проба на звуците: дали всяко събитие пуска своето празно място.
 # Пуска се: Godot --path game --resolution 1280x720 -s res://tools/sfx_test.gd
 # Не иска звукови файлове: маха заредените и слага кратки тонове от код. Ако файлове има,
-# проверява и дали са за всяко място. Накрая печата FAILS <брой>.
+# проверява и дали са за всяко място. Проверява и музиката (M), модела на дротика и стрелата
+# и знамето на сборния пункт, ако .glb ги има. Накрая печата FAILS <брой>.
 var m
 var fails := 0
 
@@ -44,6 +45,27 @@ func _initialize():
 	await process_frame
 	m = current_scene
 	print("files: ", m.sfx._streams.keys())
+	# Музика: свири от началото, M я спира и пуска.
+	if not m.sfx._tracks.is_empty():
+		Engine.set_meta("music_off", false)
+		m.sfx._next_track()
+		check("music plays", m.sfx.music.playing, "%d tracks" % m.sfx._tracks.size())
+		m.sfx.toggle_music()
+		check("music off", not m.sfx.music.playing and m.sfx.music_off())
+		m.sfx.toggle_music()
+		check("music on again", m.sfx.music.playing)
+	# Модели на снарядите: дългата страна е по Z (look_at гледа по -Z), върхът е към -Z.
+	for f in ["javelin", "arrow"]:
+		if ResourceLoader.exists("res://assets/units/%s.glb" % f):
+			var body: Node3D = m._projectile_body(f, Vector3.ONE, Color.WHITE)
+			var box := AABB()
+			var first := true
+			for mi in body.find_children("*", "MeshInstance3D", true, false):
+				var a: AABB = mi.get_aabb()
+				box = a if first else box.merge(a)
+				first = false
+			check(f + " model along Z", body.name == "Model" and box.size.z > box.size.x * 4.0 and box.size.z > box.size.y * 4.0, str(box.size))
+			body.free()
 	# Ако има истински файлове, трябва да са за всички места.
 	if not m.sfx._streams.is_empty():
 		var missing := []
@@ -55,7 +77,7 @@ func _initialize():
 	# останалите трябва да паднат на резервното.
 	m.sfx._streams.clear()
 	var hz := 300.0
-	for s in ["chop", "javelin", "arrow", "building_done", "wave"]:
+	for s in ["chop", "javelin", "arrow", "building_done", "wave", "melee", "death", "gate", "collapse", "click", "ack"]:
 		m.sfx._streams[s] = [tone(hz)]
 		hz += 120.0
 	check("pick falls back to chop", m.sfx._resolve("pick") == "chop")
@@ -102,6 +124,36 @@ func _initialize():
 	var esh = m.place_building("storehouse", 1, Vector3(10, 0, -18), false)
 	esh.add_build(1.0e6)
 	check("enemy building silent", not m.sfx._last.has("building_done"))
+	m.camera.center_on(Vector3(10, 0, -18))
+	before = played("collapse")
+	esh.take_damage(1.0e9, null)
+	check("collapse", played("collapse") != before)
+
+	# Бутон долу: щракване.
+	before = played("click")
+	m.hud.set_commands([{"text": "x", "cost": {}, "plain": true, "action": func(): pass}])
+	m.hud._buttons[0][0].pressed.emit()
+	check("button click", played("click") != before)
+	m.hud.set_commands([])
+
+	# Знаме на сборния пункт: стои там, докато сградата е избрана.
+	if m.rally_flag != null:
+		m._select_building(sh)
+		sh.rally_point = Vector3(14, 0, 22)
+		await process_frame   # process_frame идва преди _process на възлите
+		await process_frame
+		check("rally flag shown", m.rally_flag.visible and m.rally_flag.global_position.distance_to(Vector3(14, 0, 22)) < 0.1, "%s %s %s" % [m.rally_flag.visible, m.rally_flag.global_position, m.selected_building])
+		m._set_selection([])
+		await process_frame
+		await process_frame
+		check("rally flag hidden", not m.rally_flag.visible)
+
+	# Порта: свой наблизо отваря крилата.
+	var gate = m.place_building("gate", 0, Vector3(20, 0, 30), true)
+	m.camera.center_on(Vector3(20, 0, 30))
+	t0 = now()
+	m._spawn_unit("worker", 0, Vector3(21, 0, 31))
+	check("gate opens", await wait_for("gate", t0, 2.0))
 
 	# Кула: стрела.
 	var tower = m.place_building("tower", 0, Vector3(0, 0, 12), true)
@@ -122,6 +174,24 @@ func _initialize():
 	t0 = now()
 	pp.order_attack(en2)
 	check("peltast javelin", await wait_for("javelin", t0, 6.0))
+	before = played("death")
+	en2.take_damage(1.0e9, null)
+	check("unit death", played("death") != before)
+
+	# Заповед: глас.
+	before = played("ack")
+	m._set_selection([pp])
+	m.order_to_point(Vector3(-22, 0, 22))
+	check("order ack", played("ack") != before)
+
+	# Близък бой: конник.
+	m.camera.center_on(Vector3(-30, 0, 30))
+	var hm = m._spawn_unit("horseman", 0, Vector3(-30, 0, 30))
+	var en3 = m._spawn_unit("worker", 1, Vector3(-30, 0, 27))
+	en3.hold = true
+	t0 = now()
+	hm.order_attack(en3)
+	check("melee hit", await wait_for("melee", t0, 6.0))
 
 	# Вълна: предупреждение и тръгване.
 	t0 = now()

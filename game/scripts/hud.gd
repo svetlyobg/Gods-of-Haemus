@@ -49,11 +49,17 @@ func set_commands(defs: Array) -> void:
 			b.add_theme_constant_override("icon_max_width", 48)
 			b.custom_minimum_size = Vector2(120, 108)
 		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_click)
 		b.pressed.connect(d["action"])
 		_box.add_child(b)
 		_buttons.append([b, d])
 	_panel.visible = not defs.is_empty()
 	_panel.reset_size()
+
+
+func _click() -> void:
+	if main != null and main.get("sfx"):
+		main.sfx.play("click")
 
 
 func _icon(icon_name: String) -> Texture2D:
@@ -163,7 +169,7 @@ func _draw() -> void:
 
 	_text(Vector2(16, vs.y - 10),
 		"ЛК – избор · ДК – движение / атака / събиране / строеж · Ctrl+A – армията · . – свободен работник · Delete – изтрий · F1/F2/F3 – нова игра: лесно/нормално/трудно · "
-		+ "Space – камера към избраните · WASD – камера · Q/E – въртене · колелце – мащаб",
+		+ "Space – камера към избраните · M – музика · WASD – камера · Q/E – въртене · колелце – мащаб",
 		13, Color(0.9, 0.9, 0.9, 0.8))
 
 	if main.alert_time > 0.0 and not main.game_over:

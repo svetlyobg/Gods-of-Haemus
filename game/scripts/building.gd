@@ -600,12 +600,15 @@ func _animate_doors(delta: float) -> void:
 	_door_check -= delta
 	if _door_check <= 0.0:
 		_door_check = 0.25
+		var was_open := _door_open
 		_door_open = false
 		if not locked:
 			for u in get_tree().get_nodes_in_group("units"):
 				if u.team == team and global_position.distance_to(u.global_position) < size:
 					_door_open = true
 					break
+		if _door_open and not was_open:
+			_sound("gate")
 	for i in _doors.size():
 		var side := -1.0 if i == 0 else 1.0
 		var want := side * 1.6 if _door_open else 0.0
@@ -616,6 +619,12 @@ func footprint() -> Vector2:
 	# Половината ширина и дълбочина в местни координати (без мащаба).
 	var d := depth if depth > 0.0 else size
 	return Vector2(size / 2.0, d / 2.0)
+
+
+func _sound(slot: String, volume_db := 0.0) -> void:
+	var m = get_parent()
+	if m and m.get("sfx"):
+		m.sfx.play(slot, global_position, volume_db)
 
 
 func remove_silently() -> void:
@@ -646,6 +655,8 @@ func _die() -> void:
 	_static.queue_free()
 	set_selected(false)
 	died.emit(self)
+	# Стените и стълбовете падат по-тихо (често са много наведнъж).
+	_sound("collapse", -6.0 if kind in ["wall", "post", "gate"] else 0.0)
 	_leave_ruins()
 	var tw := create_tween()
 	tw.tween_property(self, "position:y", -height - 0.5, 2.5)

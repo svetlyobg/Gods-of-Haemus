@@ -67,6 +67,7 @@ func _ready() -> void:
 	sfx = SfxScript.new()
 	sfx.main = self
 	add_child(sfx)
+	_make_rally_flag()
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -477,13 +478,10 @@ func _on_deposit(u, res_kind: String, amount: int) -> void:
 
 func _on_ranged_attack(u, t) -> void:
 	var p = ProjectileScript.new()
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.05, 1.1)
-	bm.material = _mat(Color("7a5532"))
-	mi.mesh = bm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.add_child(mi)
+	if u.kind == "peltast":
+		p.add_child(_projectile_body("javelin", Vector3(0.05, 0.05, 1.1), Color("7a5532")))
+	else:
+		p.add_child(_projectile_body("arrow", Vector3(0.04, 0.04, 0.8), Color("3a2a1a")))
 	add_child(p)
 	p.launch(u.global_position + Vector3(0, 1.7, 0), t, u, u.attack_damage)
 	sfx.play("javelin" if u.kind == "peltast" else "arrow", u.global_position)
@@ -604,6 +602,10 @@ var _ghost_plan: Array = []      # [позиция, ъгъл, наред ли е
 var _wall_start = null           # начало на чертаната палисада
 var _gate_wall = null            # парчето палисада, което портата ще замени
 var _wall_ends: Array = []       # двата края на чертаната линия (за стълбовете)
+var _projectile_cache := {}      # "javelin"/"arrow" -> PackedScene или null
+var rally_flag: Node3D = null    # знамето на сборния пункт (assets/buildings/rally_flag.glb)
+var _flag_cloth: Node3D = null
+var _last_ack := -10.0
 const POST_SNAP := 1.8           # толкова близо до стълб линията се залепва за него
 
 
@@ -823,15 +825,30 @@ func _ensure_post(p: Vector3) -> void:
 	place_building("post", PLAYER, Vector3(p.x, 0, p.z), true)
 
 
-func _on_tower_shot(b, t, origin: Vector3) -> void:
-	var p = ProjectileScript.new()
+func _projectile_body(file: String, box: Vector3, color: Color) -> Node3D:
+	# Модел от assets/units/<file>.glb (върхът към -Z, както гледа look_at); иначе пръчка от код.
+	if not _projectile_cache.has(file):
+		var path := "res://assets/units/%s.glb" % file
+		_projectile_cache[file] = load(path) if ResourceLoader.exists(path) else null
+	var scene: PackedScene = _projectile_cache[file]
+	if scene != null:
+		var n: Node3D = scene.instantiate()
+		n.name = "Model"
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return n
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.04, 0.04, 0.8)
-	bm.material = _mat(Color("3a2a1a"))
+	bm.size = box
+	bm.material = _mat(color)
 	mi.mesh = bm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.add_child(mi)
+	return mi
+
+
+func _on_tower_shot(b, t, origin: Vector3) -> void:
+	var p = ProjectileScript.new()
+	p.add_child(_projectile_body("arrow", Vector3(0.04, 0.04, 0.8), Color("3a2a1a")))
 	add_child(p)
 	p.launch(origin, t, b, b.attack_damage)
 	sfx.play("arrow", origin)
@@ -900,6 +917,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_delete_selected()
 			KEY_SPACE:
 				_center_on_selection()
+			KEY_M:
+				sfx.toggle_music()
 
 
 func _delete_selected() -> void:
@@ -1081,6 +1100,7 @@ func _issue_order(screen_pos: Vector2) -> void:
 				u.order_follow(lead)
 		_marker(enemy.global_position, Color(1, 0.3, 0.25))
 		_flash_outline(enemy, Color(1.0, 0.25, 0.2))
+		_ack()
 		return
 
 	var others := []
@@ -1098,6 +1118,7 @@ func _issue_order(screen_pos: Vector2) -> void:
 			_flash_outline(obj, Color(1.0, 0.85, 0.2))
 		if not others.is_empty():
 			_formation_move(others, obj.global_position)
+		_ack()
 		return
 
 	# Недовършена своя сграда: работниците строят.
@@ -1109,6 +1130,7 @@ func _issue_order(screen_pos: Vector2) -> void:
 				others.append(u)
 		if not others.is_empty():
 			_formation_move(others, obj.global_position)
+		_ack()
 		return
 
 	var hit = _ground_point(screen_pos)
@@ -1126,9 +1148,11 @@ func _issue_order(screen_pos: Vector2) -> void:
 			else:
 				others.append(u)
 		_formation_move(others, point)
+		_ack()
 		return
 
 	_formation_move(selection, point)
+	_ack()
 
 
 func order_to_point(point: Vector3) -> void:
@@ -1144,6 +1168,50 @@ func order_to_point(point: Vector3) -> void:
 		return
 	if not selection.is_empty():
 		_formation_move(selection, point)
+		_ack()
+
+
+func _ack() -> void:
+	# Кратък глас „Да!“ при заповед към твоите единици (не по-често от веднъж на 0,8 s).
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_ack < 0.8:
+		return
+	for u in selection:
+		if is_instance_valid(u) and u.team == PLAYER:
+			_last_ack = now
+			sfx.play("ack", null, -3.0)
+			return
+
+
+func _make_rally_flag() -> void:
+	# Знамето стои на сборния пункт, докато е избрана твоя сграда с такъв. Без .glb – няма знаме.
+	var path := "res://assets/buildings/rally_flag.glb"
+	if not ResourceLoader.exists(path):
+		return
+	rally_flag = (load(path) as PackedScene).instantiate()
+	rally_flag.name = "RallyFlag"
+	Data.paint_team(rally_flag, BuildingScript.TEAM_COLORS[PLAYER])
+	_flag_cloth = rally_flag.find_child("Flag_Cloth", true, false) as Node3D
+	rally_flag.visible = false
+	add_child(rally_flag)
+
+
+func _update_rally_flag() -> void:
+	if rally_flag == null:
+		return
+	var pos = null
+	var b = selected_building
+	if b != null and is_instance_valid(b) and not b.dead and b.team == PLAYER:
+		var rp = b.rally_point
+		if rp is Vector3:
+			pos = rp
+		elif rp != null and is_instance_valid(rp):
+			pos = rp.global_position
+	rally_flag.visible = pos != null
+	if pos != null:
+		rally_flag.global_position = Vector3(pos.x, terrain.height_at(pos) if terrain else 0.0, pos.z)
+		if _flag_cloth:
+			_flag_cloth.rotation.y = sin(Time.get_ticks_msec() / 1000.0 * 2.6) * 0.3
 
 
 func _formation_move(units: Array, point: Vector3) -> void:
@@ -1428,6 +1496,7 @@ func _process(delta: float) -> void:
 	if placing_kind != "":
 		_update_ghost()
 	_update_hover()
+	_update_rally_flag()
 	_nav_timer -= delta
 	if _nav_dirty or _nav_timer <= 0.0:
 		_rebuild_nav()
